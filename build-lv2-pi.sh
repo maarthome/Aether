@@ -7,12 +7,27 @@
 #   JOBS=4 ./build-lv2-pi.sh --pistomp              # ... and copy to the pi-Stomp
 #   JOBS=4 ./build-lv2-pi.sh --zynthian             # ... and copy to the Zynthian
 #   JOBS=4 ./build-lv2-pi.sh --all --no-local       # both devices, nothing locally
+#   JOBS=4 ./build-lv2-pi.sh --zynthian --zyn-enable # ... and register it there
 #   JOBS=4 PREFIX=/usr/local ./build-lv2-pi.sh      # system-wide local install
 #   JOBS=4 BUILD_GUI=OFF ./build-lv2-pi.sh          # MOD GUI only, no X11 GUI
 #
 # The bundle carries both interfaces: the native X11 GUI (aether_ui.so) and the
 # MOD web GUI in aether.lv2/modgui, so one build covers Ardour/Carla on the dev
 # Pi, mod-ui on the pi-Stomp and the Zynthian's own UI.
+#
+# --zyn-enable registers the plugin with the Zynthian after copying it. Copying
+# the bundle is not enough on its own:
+#   * zynthian keeps an engines DB (engine_config.json). A plugin missing from
+#     it does not exist as far as the UI is concerned, so it cannot be added to
+#     a chain and never becomes a JACK client.
+#   * a newly scanned plugin is added to that DB DISABLED, so it still does not
+#     show up in the engine list until it is enabled.
+#   * that DB also records whether the plugin has a native UI, by grepping its
+#     TTL for X11UI. zynthian only launches jalv.gtk3 -- the jalv that can show
+#     the X11 GUI on the VNC display -- for plugins recorded as having one, so
+#     a bundle whose UI was added later stays headless until the DB is rebuilt.
+# zynengine_tool.py -r ENABLE does all of it and the UI reloads the file by
+# itself, so nothing is restarted.
 #
 # All three targets get the full bundle, X11 GUI included. Set
 # ZYNTHIAN_BUILD_GUI=OFF for a Zynthian copy without the native UI (DSP + MOD
@@ -38,10 +53,13 @@ PISTOMP_LV2="${PISTOMP_LV2:-/home/pistomp/.lv2}"
 ZYNTHIAN_HOST="${ZYNTHIAN_HOST:-root@zynthian.local}"
 ZYNTHIAN_LV2="${ZYNTHIAN_LV2:-/usr/lib/lv2}"
 ZYNTHIAN_BUILD_GUI="${ZYNTHIAN_BUILD_GUI:-$BUILD_GUI}"
+PLUGIN_URI="${PLUGIN_URI:-http://github.com/Dougal-s/Aether}"
+ZYN_TOOL="${ZYN_TOOL:-/zynthian/zynthian-sys/sbin/zynengine_tool.py}"
 
 do_local=1
 do_pistomp=0
 do_zynthian=0
+do_zyn_rescan=0
 cmake_args=()
 
 while [ $# -gt 0 ]; do
@@ -50,6 +68,7 @@ while [ $# -gt 0 ]; do
 		--zynthian) do_zynthian=1 ;;
 		--all)      do_pistomp=1; do_zynthian=1 ;;
 		--no-local) do_local=0 ;;
+		--zyn-enable|--zyn-rescan) do_zyn_rescan=1 ;;
 		--help|-h)
 			awk 'NR>1 && /^#/ { sub(/^# ?/, ""); print; next } NR>1 { exit }' \
 				"${BASH_SOURCE[0]}"
@@ -160,9 +179,25 @@ if [ "$do_pistomp" = 1 ]; then
 		"$BUNDLE" || rc=1
 fi
 if [ "$do_zynthian" = 1 ]; then
-	deploy "Zynthian" "$ZYNTHIAN_HOST" "$ZYNTHIAN_LV2" \
-		"regenerate the plugin list in the Zynthian UI (or reboot)." \
-		"$ZYNTHIAN_BUNDLE" || rc=1
+	zyn_hint="not registered yet: re-run with --zyn-enable, or on the device:"
+	zyn_hint="$zyn_hint $ZYN_TOOL -r ENABLE $PLUGIN_URI"
+	[ "$do_zyn_rescan" = 1 ] && zyn_hint="registering it with zynthian..."
+
+	if deploy "Zynthian" "$ZYNTHIAN_HOST" "$ZYNTHIAN_LV2" "$zyn_hint" \
+		"$ZYNTHIAN_BUNDLE"
+	then
+		if [ "$do_zyn_rescan" = 1 ]; then
+			# Login shell: the tool needs ZYNTHIAN_SYS_DIR from the profile.
+			# -r regenerates the engines DB when the plugin is not in it yet,
+			# ENABLE then flips the flag a fresh scan leaves off.
+			ssh "$ZYNTHIAN_HOST" \
+				"bash -lc '$ZYN_TOOL -r ENABLE $PLUGIN_URI'" \
+				|| { echo "    registering with zynthian failed" >&2; rc=1; }
+			echo "    list all engines: ssh $ZYNTHIAN_HOST \"bash -lc '$ZYN_TOOL INFO'\""
+		fi
+	else
+		rc=1
+	fi
 fi
 
 if [ "$do_pistomp" = 0 ] && [ "$do_zynthian" = 0 ]; then

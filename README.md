@@ -194,11 +194,47 @@ native UI instead (DSP + MOD GUI only), built separately into
 JOBS=4 ZYNTHIAN_BUILD_GUI=OFF ./build-lv2-pi.sh --all
 ```
 
-Note that the Zynthian does not show native plugin GUIs on its own screen: it
-hosts LV2 plugins with jalv running headless and draws its own control pages
-from the port list. The X11 GUI is in the bundle and is used by Ardour, Carla
-and anything else on the dev Pi, and on the Zynthian it is reachable only on
-the VNC display.
+#### Registering the plugin on the Zynthian
+
+Copying the bundle is not enough. Zynthian keeps an engines database
+(`engine_config.json`), and:
+
+* a plugin missing from it does not exist as far as the UI is concerned, so it
+  cannot be added to a chain and never shows up as a JACK client in QjackCtl;
+* a newly scanned plugin is added **disabled**, so it still does not appear in
+  the engine list until it is enabled;
+* that database also records whether the plugin has a native UI, by looking for
+  `X11UI` in its TTL.
+
+`--zyn-enable` does all three in one go, and the UI reloads the file by itself,
+so nothing is restarted:
+
+```bash
+JOBS=4 ./build-lv2-pi.sh --zynthian --zyn-enable
+```
+
+Equivalently, on the device:
+
+```bash
+/zynthian/zynthian-sys/sbin/zynengine_tool.py -r ENABLE http://github.com/Dougal-s/Aether
+/zynthian/zynthian-sys/sbin/zynengine_tool.py INFO | grep -i aether
+```
+
+#### The two parameter views
+
+Zynthian shows plugin parameters in two places, and they come from different
+things:
+
+| View | Drawn by | Needs |
+| ---- | -------- | ----- |
+| The device display | zynthian-ui, from the LV2 port list | nothing extra |
+| The VNC display | the plugin's own X11 GUI, hosted by `jalv.gtk3` | the VNC server running, and the engines DB recording the plugin's UI |
+
+zynthian picks `jalv.gtk3` over headless `jalv` only when the `vncserver1`
+service is active **and** the engines DB has a UI recorded for the plugin. If
+the bundle was first scanned without the X11 UI declared, that field stays
+empty and the GUI never appears on VNC however many times the bundle is
+recopied — re-running `--zyn-enable` after a full build fixes it.
 
 Deploying uses `rsync` over ssh key auth and needs no git checkout on the
 target device. Defaults, overridable in the environment:
