@@ -158,7 +158,8 @@ cmake --build . --config=release -j4
 ### Raspberry Pi
 
 `build-lv2-pi.sh` wraps the steps above for a Pi (tested on a Pi 5 running
-trixie, aarch64) and installs the finished bundle:
+trixie, aarch64), installs the finished bundle and can push it straight to a
+pi-Stomp and/or a Zynthian:
 
 ```bash
 git clone https://github.com/maarthome/Aether.git
@@ -167,11 +168,38 @@ git checkout My_Adaption
 JOBS=4 ./build-lv2-pi.sh
 ```
 
-That pulls the needed submodules, builds with 4 jobs and installs to `~/.lv2`.
-Useful variables:
+That pulls the needed submodules, builds with 4 jobs and installs to `~/.lv2`
+on the machine it runs on. Nothing is copied anywhere else unless you ask:
 
 ```bash
-JOBS=4 PREFIX=/usr/local ./build-lv2-pi.sh    # system-wide, for mod-host/pi-Stomp
+JOBS=4 ./build-lv2-pi.sh --pistomp          # build, install locally, copy to the pi-Stomp
+JOBS=4 ./build-lv2-pi.sh --zynthian         # ... to the Zynthian
+JOBS=4 ./build-lv2-pi.sh --all              # both
+JOBS=4 ./build-lv2-pi.sh --all --no-local   # both devices, skip the local install
+```
+
+Deploying uses `rsync` over ssh key auth and needs no git checkout on the
+target device. Defaults, overridable in the environment:
+
+| Variable | Default |
+| -------- | ------- |
+| `PISTOMP_HOST` | `pistomp@pistomp.local` |
+| `PISTOMP_LV2` | `/home/pistomp/.lv2` |
+| `ZYNTHIAN_HOST` | `root@zynthian.local` |
+| `ZYNTHIAN_LV2` | `/usr/lib/lv2` |
+
+```bash
+JOBS=4 ZYNTHIAN_LV2=/usr/local/lib/lv2 ./build-lv2-pi.sh --zynthian
+```
+
+The script copies the bundle only; it does not restart anything on the target.
+Restart mod-ui on the pi-Stomp, or regenerate the plugin list on the Zynthian,
+for the new build to be picked up.
+
+Other useful variables:
+
+```bash
+JOBS=4 PREFIX=/usr/local ./build-lv2-pi.sh    # system-wide local install
 JOBS=4 BUILD_GUI=OFF ./build-lv2-pi.sh        # MOD GUI only, no X11 GUI or GL deps
 JOBS=4 BUILD_TYPE=Debug ./build-lv2-pi.sh
 ```
@@ -181,6 +209,8 @@ The X11 GUI needs the GL and X11 headers:
 ```bash
 sudo apt install build-essential cmake libx11-dev libgl-dev libglx-dev
 ```
+
+Run `./build-lv2-pi.sh --help` for the full list.
 
 ### Additional Options
 
