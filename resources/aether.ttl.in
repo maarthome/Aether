@@ -40,8 +40,7 @@
 	lv2:microVersion @PROJECT_VERSION_PATCH@;
 	doap:license <http://opensource.org/licenses/MIT>;
 
-	ui:ui <http://github.com/Dougal-s/Aether#ui>;
-	lv2:requiredFeature urid:map;
+@UI_UI_DECL@	lv2:requiredFeature urid:map;
 	lv2:optionalFeature lv2:hardRTCapable;
 
 	rdfs:comment "A stereo algorithmic reverb based on Cloudseed";
@@ -606,14 +605,4 @@
 		units:unit units:db
 	].
 
-<http://github.com/Dougal-s/Aether#ui>
-	a ui:@UI_TYPE@;
-	lv2:binary <aether_ui@CMAKE_SHARED_MODULE_SUFFIX@>;
-	lv2:requiredFeature ui:idleInterface;
-	lv2:extensionData ui:idleInterface;
-	lv2:optionalFeature ui:parent, ui:resize;
-	ui:portNotification [
-		ui:plugin <http://github.com/Dougal-s/Aether>;
-		lv2:symbol "notify";
-		ui:notifyType atom:Blank
-	].
+@UI_BLOCK@

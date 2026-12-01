@@ -14,6 +14,10 @@
 # MOD web GUI in aether.lv2/modgui, so one build covers Ardour/Carla on the dev
 # Pi, mod-ui on the pi-Stomp and the Zynthian's own UI.
 #
+# The Zynthian draws its own control pages and is not given the X11 GUI: its
+# bundle is built with BUILD_GUI=OFF, so aether.ttl declares no ui:X11UI at all.
+# Set ZYNTHIAN_BUILD_GUI=ON if you ever do want it there.
+#
 # Deploy targets (override any of them in the environment):
 #   PISTOMP_HOST   pistomp@pistomp.local      PISTOMP_LV2   /home/pistomp/.lv2
 #   ZYNTHIAN_HOST  root@zynthian.local        ZYNTHIAN_LV2  /usr/lib/lv2
@@ -32,6 +36,7 @@ PISTOMP_HOST="${PISTOMP_HOST:-pistomp@pistomp.local}"
 PISTOMP_LV2="${PISTOMP_LV2:-/home/pistomp/.lv2}"
 ZYNTHIAN_HOST="${ZYNTHIAN_HOST:-root@zynthian.local}"
 ZYNTHIAN_LV2="${ZYNTHIAN_LV2:-/usr/lib/lv2}"
+ZYNTHIAN_BUILD_GUI="${ZYNTHIAN_BUILD_GUI:-OFF}"
 
 do_local=1
 do_pistomp=0
@@ -92,16 +97,31 @@ if [ -e "$ROOT/.git" ]; then
 fi
 
 # --- build ------------------------------------------------------------------
-cmake -S "$ROOT" -B "$BUILD_DIR" \
-	-DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
-	-DBUILD_GUI="$BUILD_GUI" \
-	-DBUILD_MODGUI="$BUILD_MODGUI" \
-	${cmake_args[@]+"${cmake_args[@]}"}
+build_bundle() {
+	local dir="$1" gui="$2"
 
-cmake --build "$BUILD_DIR" -j "$JOBS"
+	echo "==> building in $dir (BUILD_GUI=$gui)" >&2
+	cmake -S "$ROOT" -B "$dir" \
+		-DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
+		-DBUILD_GUI="$gui" \
+		-DBUILD_MODGUI="$BUILD_MODGUI" \
+		${cmake_args[@]+"${cmake_args[@]}"} >&2
 
-BUNDLE="$BUILD_DIR/aether.lv2"
-[ -d "$BUNDLE" ] || { echo "no bundle at $BUNDLE" >&2; exit 1; }
+	cmake --build "$dir" -j "$JOBS" >&2
+
+	[ -d "$dir/aether.lv2" ] || { echo "no bundle at $dir/aether.lv2" >&2; exit 1; }
+	printf '%s' "$dir/aether.lv2"
+}
+
+BUNDLE="$(build_bundle "$BUILD_DIR" "$BUILD_GUI")"
+
+# The Zynthian wants a bundle with no native UI declared; that is a different
+# aether.ttl, so it needs its own build directory rather than a second pass
+# over this one.
+ZYNTHIAN_BUNDLE="$BUNDLE"
+if [ "$do_zynthian" = 1 ] && [ "$ZYNTHIAN_BUILD_GUI" != "$BUILD_GUI" ]; then
+	ZYNTHIAN_BUNDLE="$(build_bundle "${BUILD_DIR}-zynthian" "$ZYNTHIAN_BUILD_GUI")"
+fi
 
 # --- local install ----------------------------------------------------------
 if [ "$do_local" = 1 ]; then
@@ -114,7 +134,7 @@ fi
 
 # --- deploy -----------------------------------------------------------------
 deploy() {
-	local label="$1" host="$2" dir="$3" hint="$4"
+	local label="$1" host="$2" dir="$3" hint="$4" bundle="$5"
 
 	echo "==> deploying to $label ($host:$dir)"
 	if ! ssh -o BatchMode=yes -o ConnectTimeout=10 "$host" true 2>/dev/null; then
@@ -127,7 +147,7 @@ deploy() {
 	ssh "$host" "mkdir -p '$dir'"
 	# No trailing slash on the source: rsync creates/refreshes $dir/aether.lv2,
 	# and --delete only prunes stale files inside that bundle.
-	rsync -a --delete ${RSYNC_OPTS:-} "$BUNDLE" "$host:$dir/"
+	rsync -a --delete ${RSYNC_OPTS:-} "$bundle" "$host:$dir/"
 	echo "    copied to $host:$dir/aether.lv2"
 	echo "    $hint"
 }
@@ -135,11 +155,13 @@ deploy() {
 rc=0
 if [ "$do_pistomp" = 1 ]; then
 	deploy "pi-Stomp" "$PISTOMP_HOST" "$PISTOMP_LV2" \
-		"restart mod-ui (or reboot) so it rescans and picks up the MOD GUI." || rc=1
+		"restart mod-ui (or reboot) so it rescans and picks up the MOD GUI." \
+		"$BUNDLE" || rc=1
 fi
 if [ "$do_zynthian" = 1 ]; then
 	deploy "Zynthian" "$ZYNTHIAN_HOST" "$ZYNTHIAN_LV2" \
-		"regenerate the plugin list in the Zynthian UI (or reboot)." || rc=1
+		"regenerate the plugin list in the Zynthian UI (or reboot)." \
+		"$ZYNTHIAN_BUNDLE" || rc=1
 fi
 
 if [ "$do_pistomp" = 0 ] && [ "$do_zynthian" = 0 ]; then

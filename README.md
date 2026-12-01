@@ -40,6 +40,13 @@ Neither gets in the other's way: a host that cannot open a web GUI uses the
 native one, and mod-ui — which ignores `ui:ui` entirely — now has a GUI to show
 instead of falling back to a generic list of sliders.
 
+`BUILD_GUI=OFF` now also leaves the native UI out of `aether.ttl`, both the
+`ui:ui` line on the plugin and the `ui:X11UI` description at the end of the
+file. Previously it dropped `aether_ui.so` but still advertised it, so the
+bundle pointed at a binary that was not there. A host that draws its own
+control pages — the Zynthian — should get such a build; see
+[Raspberry Pi](#raspberry-pi).
+
 ### MOD GUI
 
 The web GUI lives in `aether.lv2/modgui` and is described by
@@ -178,6 +185,13 @@ JOBS=4 ./build-lv2-pi.sh --all              # both
 JOBS=4 ./build-lv2-pi.sh --all --no-local   # both devices, skip the local install
 ```
 
+The Zynthian gets **no X11 GUI**. It renders its own control pages from the
+port list, so its copy is built with `BUILD_GUI=OFF` into `build-zynthian/`
+and its `aether.ttl` declares no `ui:X11UI` at all — only the DSP and the MOD
+GUI are sent. The local install and the pi-Stomp still get the full build, so
+`--all` runs two builds. Override with `ZYNTHIAN_BUILD_GUI=ON` if you ever
+want the native UI there too.
+
 Deploying uses `rsync` over ssh key auth and needs no git checkout on the
 target device. Defaults, overridable in the environment:
 
@@ -187,6 +201,7 @@ target device. Defaults, overridable in the environment:
 | `PISTOMP_LV2` | `/home/pistomp/.lv2` |
 | `ZYNTHIAN_HOST` | `root@zynthian.local` |
 | `ZYNTHIAN_LV2` | `/usr/lib/lv2` |
+| `ZYNTHIAN_BUILD_GUI` | `OFF` (no native UI in the Zynthian's bundle) |
 
 ```bash
 JOBS=4 ZYNTHIAN_LV2=/usr/local/lib/lv2 ./build-lv2-pi.sh --zynthian
@@ -216,7 +231,7 @@ Run `./build-lv2-pi.sh --help` for the full list.
 
 | Option      | Description | Values   |
 | ----------- | ----------- | -------- |
-| BUILD_GUI | Build the native X11/Cocoa/Windows gui.  | `on` / `off` |
+| BUILD_GUI | Build the native X11/Cocoa/Windows gui, and declare it in `aether.ttl`. With `off` the bundle contains no `ui:ui` and no UI description, so hosts see a plugin with no native UI. | `on` / `off` |
 | BUILD_MODGUI | Install the MOD web GUI (`modgui.ttl` and the `modgui` directory) into the bundle. Defaults to `on`. | `on` / `off` |
 | BUILD_TESTS | Build unit tests. The tests can be run using `make test` and individual tests can be found in `builds/tests/tests`. | `on` / `off` |
 | BUILD_BENCHMARKS | Build benchmarks. The benchmarks can be run using `make test` and individual benchmarks can be found in `builds/tests/benchmarks`. | `on` / `off` |

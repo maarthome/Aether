@@ -34,8 +34,12 @@ endif()
 
 
 # create Aether.lv2
-add_custom_target(copy_fonts ALL
-	COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/resources/fonts aether.lv2/fonts)
+# The fonts are only read by the native GUI, so a bundle built without it
+# (e.g. for the Zynthian, which draws its own control pages) does not need them.
+if (BUILD_GUI)
+	add_custom_target(copy_fonts ALL
+		COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/resources/fonts aether.lv2/fonts)
+endif()
 
 add_custom_target(copy_dsp_binaries ALL
 	${CMAKE_COMMAND} -E copy "$<TARGET_FILE:aether_dsp>" aether.lv2/
@@ -73,6 +77,18 @@ if (BUILD_MODGUI)
 	configure_file(resources/modgui.ttl aether.lv2/modgui.ttl COPYONLY)
 else()
 	set(MODGUI_SEEALSO "")
+endif()
+
+# The native UI is only advertised when it is actually built, otherwise the
+# bundle would declare a ui:${UI_TYPE} whose binary is not there. Hosts that
+# render their own control pages (Zynthian) then see a plugin with no UI at all.
+if (BUILD_GUI)
+	configure_file(resources/ui.ttl.in ui.ttl.part @ONLY)
+	file(READ "${CMAKE_CURRENT_BINARY_DIR}/ui.ttl.part" UI_BLOCK)
+	set(UI_UI_DECL "\tui:ui <http://github.com/Dougal-s/Aether#ui>;\n")
+else()
+	set(UI_BLOCK "")
+	set(UI_UI_DECL "")
 endif()
 
 configure_file(resources/manifest.ttl.in aether.lv2/manifest.ttl)
