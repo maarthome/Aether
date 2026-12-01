@@ -14,9 +14,10 @@
 # MOD web GUI in aether.lv2/modgui, so one build covers Ardour/Carla on the dev
 # Pi, mod-ui on the pi-Stomp and the Zynthian's own UI.
 #
-# The Zynthian draws its own control pages and is not given the X11 GUI: its
-# bundle is built with BUILD_GUI=OFF, so aether.ttl declares no ui:X11UI at all.
-# Set ZYNTHIAN_BUILD_GUI=ON if you ever do want it there.
+# All three targets get the full bundle, X11 GUI included. Set
+# ZYNTHIAN_BUILD_GUI=OFF for a Zynthian copy without the native UI (DSP + MOD
+# GUI only); it is then built separately, because that is a different
+# aether.ttl rather than a subset of the same one.
 #
 # Deploy targets (override any of them in the environment):
 #   PISTOMP_HOST   pistomp@pistomp.local      PISTOMP_LV2   /home/pistomp/.lv2
@@ -36,7 +37,7 @@ PISTOMP_HOST="${PISTOMP_HOST:-pistomp@pistomp.local}"
 PISTOMP_LV2="${PISTOMP_LV2:-/home/pistomp/.lv2}"
 ZYNTHIAN_HOST="${ZYNTHIAN_HOST:-root@zynthian.local}"
 ZYNTHIAN_LV2="${ZYNTHIAN_LV2:-/usr/lib/lv2}"
-ZYNTHIAN_BUILD_GUI="${ZYNTHIAN_BUILD_GUI:-OFF}"
+ZYNTHIAN_BUILD_GUI="${ZYNTHIAN_BUILD_GUI:-$BUILD_GUI}"
 
 do_local=1
 do_pistomp=0

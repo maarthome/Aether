@@ -185,12 +185,20 @@ JOBS=4 ./build-lv2-pi.sh --all              # both
 JOBS=4 ./build-lv2-pi.sh --all --no-local   # both devices, skip the local install
 ```
 
-The Zynthian gets **no X11 GUI**. It renders its own control pages from the
-port list, so its copy is built with `BUILD_GUI=OFF` into `build-zynthian/`
-and its `aether.ttl` declares no `ui:X11UI` at all — only the DSP and the MOD
-GUI are sent. The local install and the pi-Stomp still get the full build, so
-`--all` runs two builds. Override with `ZYNTHIAN_BUILD_GUI=ON` if you ever
-want the native UI there too.
+All three targets get the same full bundle, X11 GUI included, so `--all` is a
+single build. `ZYNTHIAN_BUILD_GUI=OFF` gives the Zynthian a copy without the
+native UI instead (DSP + MOD GUI only), built separately into
+`build-zynthian/` because that is a different `aether.ttl`:
+
+```bash
+JOBS=4 ZYNTHIAN_BUILD_GUI=OFF ./build-lv2-pi.sh --all
+```
+
+Note that the Zynthian does not show native plugin GUIs on its own screen: it
+hosts LV2 plugins with jalv running headless and draws its own control pages
+from the port list. The X11 GUI is in the bundle and is used by Ardour, Carla
+and anything else on the dev Pi, and on the Zynthian it is reachable only on
+the VNC display.
 
 Deploying uses `rsync` over ssh key auth and needs no git checkout on the
 target device. Defaults, overridable in the environment:
@@ -201,7 +209,7 @@ target device. Defaults, overridable in the environment:
 | `PISTOMP_LV2` | `/home/pistomp/.lv2` |
 | `ZYNTHIAN_HOST` | `root@zynthian.local` |
 | `ZYNTHIAN_LV2` | `/usr/lib/lv2` |
-| `ZYNTHIAN_BUILD_GUI` | `OFF` (no native UI in the Zynthian's bundle) |
+| `ZYNTHIAN_BUILD_GUI` | same as `BUILD_GUI` (the Zynthian gets the X11 GUI too) |
 
 ```bash
 JOBS=4 ZYNTHIAN_LV2=/usr/local/lib/lv2 ./build-lv2-pi.sh --zynthian
