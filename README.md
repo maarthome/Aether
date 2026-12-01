@@ -13,14 +13,84 @@ https://github.com/ValdemarOrn/CloudSeed/tree/master/Documentation
 
 ## Contents
 * [Downloads](#Downloads)
+* [Interfaces](#interfaces)
+	* [MOD GUI](#mod-gui)
+	* [Editing the MOD GUI](#editing-the-mod-gui)
 * [Building](#Building)
 	* [Dependencies](#dependencies)
 	* [Compiling](#compiling)
+	* [Raspberry Pi](#raspberry-pi)
 	* [Additional Options](#additional-options)
 	* [Installing](#installing)
 
 ## Downloads
 Binaries from the latest release can be found under [releases](https://github.com/Dougal-s/Aether/releases), while binaries from the master branch can be found under the [actions tab](https://github.com/Dougal-s/Aether/actions/workflows/build.yml?query=branch%3Amaster).
+
+## Interfaces
+
+This branch (`My_Adaption`) ships the plugin with **two** user interfaces in the
+same bundle. Hosts pick whichever they can show, so one build covers everything:
+
+| Interface | LV2 type | Used by |
+| --------- | -------- | ------- |
+| Native GUI (the spectrum analyser window) | `ui:X11UI` on Linux, `ui:CocoaUI` on macOS, `ui:WindowsUI` on Windows | Ardour, Carla, Reaper, Qtractor, ... |
+| MOD web GUI | `modgui:gui` | mod-host + mod-ui, MOD Duo/Dwarf, pi-Stomp |
+
+Neither gets in the other's way: a host that cannot open a web GUI uses the
+native one, and mod-ui — which ignores `ui:ui` entirely — now has a GUI to show
+instead of falling back to a generic list of sliders.
+
+### MOD GUI
+
+The web GUI lives in `aether.lv2/modgui` and is described by
+`aether.lv2/modgui.ttl`, which `manifest.ttl` pulls in via `rdfs:seeAlso`:
+
+```
+aether.lv2/
+├── manifest.ttl
+├── aether.ttl                      # plugin + native UI
+├── modgui.ttl                      # MOD GUI description, all 47 control ports
+├── aether_dsp.so
+├── aether_ui.so                    # native X11/Cocoa/Windows GUI
+└── modgui/
+    ├── aether.html                 # icon template
+    ├── aether.css                  # stylesheet
+    ├── aether.js                   # fader fills and knob arcs
+    ├── screenshot-aether.png
+    └── thumbnail-aether.png
+```
+
+It lays the controls out in the same groups as the native GUI — dry, predelay,
+early reflections with their diffusion and filter blocks, late reverberations
+with the delay, diffusion and shelf/cut blocks, plus the seed row — and every
+one of the plugin's 47 control ports is reachable from the panel.
+
+The analyser strip across the top is decorative. Aether streams its spectrum
+over the atom `notify` port, and a MOD web GUI can only read control ports, so
+there is nothing for it to draw; use the native GUI when you want the live
+analyser.
+
+### Editing the MOD GUI
+
+`resources/modgui/*`, `resources/modgui.ttl` and the screenshots are all
+generated from one coordinate table so they cannot drift apart:
+
+```bash
+# edit tools/layout.py, then
+python3 tools/gen_modgui.py
+```
+
+That reads the port list straight out of `resources/aether.ttl.in`, so a port
+added to the plugin has to be given a place in `tools/layout.py` or the
+generator stops with an error.
+
+It also writes `tools/modgui-preview.html`, a self-contained page that renders
+the real template, stylesheet and script with every port at its default value.
+Open it in a browser to check a layout change without reinstalling the bundle
+or restarting mod-ui.
+
+> Regenerating needs `rsvg-convert` (`librsvg2-bin`) for the PNGs. Without it
+> the HTML/CSS/TTL are still written and the existing PNGs are left alone.
 
 ## Building
 
@@ -85,11 +155,39 @@ cmake -G "Visual Studio 16 2019" ..
 cmake --build . --config=release -j4
 ```
 
+### Raspberry Pi
+
+`build-lv2-pi.sh` wraps the steps above for a Pi (tested on a Pi 5 running
+trixie, aarch64) and installs the finished bundle:
+
+```bash
+git clone https://github.com/maarthome/Aether.git
+cd Aether
+git checkout My_Adaption
+JOBS=4 ./build-lv2-pi.sh
+```
+
+That pulls the needed submodules, builds with 4 jobs and installs to `~/.lv2`.
+Useful variables:
+
+```bash
+JOBS=4 PREFIX=/usr/local ./build-lv2-pi.sh    # system-wide, for mod-host/pi-Stomp
+JOBS=4 BUILD_GUI=OFF ./build-lv2-pi.sh        # MOD GUI only, no X11 GUI or GL deps
+JOBS=4 BUILD_TYPE=Debug ./build-lv2-pi.sh
+```
+
+The X11 GUI needs the GL and X11 headers:
+
+```bash
+sudo apt install build-essential cmake libx11-dev libgl-dev libglx-dev
+```
+
 ### Additional Options
 
 | Option      | Description | Values   |
 | ----------- | ----------- | -------- |
-| BUILD_GUI | Build gui.  | `on` / `off` |
+| BUILD_GUI | Build the native X11/Cocoa/Windows gui.  | `on` / `off` |
+| BUILD_MODGUI | Install the MOD web GUI (`modgui.ttl` and the `modgui` directory) into the bundle. Defaults to `on`. | `on` / `off` |
 | BUILD_TESTS | Build unit tests. The tests can be run using `make test` and individual tests can be found in `builds/tests/tests`. | `on` / `off` |
 | BUILD_BENCHMARKS | Build benchmarks. The benchmarks can be run using `make test` and individual benchmarks can be found in `builds/tests/benchmarks`. | `on` / `off` |
 | CMAKE_BUILD_TYPE | Debug adds runtime checks and debug information. Release enables additional optimizations. Can also be set using the `--config` flag when running cmake.  | `debug` / `release` |
@@ -98,3 +196,7 @@ cmake --build . --config=release -j4
 ### Installing
 
 The build process will create an lv2 plugin bundle called `aether.lv2` in the build directory, which can be copied to the appropriate [platform specific location](https://lv2plug.in/pages/filesystem-hierarchy-standard.html)(`~/.lv2`, `$HOME/Library/Audio/Plug-Ins/LV2`, `%APPDATA%/LV2`), where it can be picked up by an lv2 plugin host.
+
+For mod-host / mod-ui / pi-Stomp, put the bundle somewhere on the host's
+`LV2_PATH` (commonly `/usr/local/lib/lv2` or `~/.lv2`) and rescan the plugins,
+or just run `JOBS=4 PREFIX=/usr/local ./build-lv2-pi.sh`.

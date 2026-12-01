@@ -1,3 +1,4 @@
 build
 *.so
 aether.lv2
+__pycache__

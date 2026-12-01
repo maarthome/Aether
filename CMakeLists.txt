@@ -49,6 +49,32 @@ if (BUILD_GUI)
 	)
 endif()
 
+# Web GUI for MOD hosts (mod-ui, MOD Dwarf, pi-Stomp). Independent of the
+# native X11/Cocoa/Windows UI above: hosts that cannot show a web GUI keep
+# using the native one, and mod-ui uses this instead of ignoring the plugin.
+option(BUILD_MODGUI "Install the MOD web GUI into the bundle" ON)
+
+if (BUILD_MODGUI)
+	set(MODGUI_SEEALSO ", <modgui.ttl>")
+	set(MODGUI_FILES
+		aether.html
+		aether.css
+		aether.js
+		screenshot-aether.png
+		thumbnail-aether.png
+	)
+	foreach(modgui_file ${MODGUI_FILES})
+		configure_file(
+			"${CMAKE_SOURCE_DIR}/resources/modgui/${modgui_file}"
+			"aether.lv2/modgui/${modgui_file}"
+			COPYONLY
+		)
+	endforeach()
+	configure_file(resources/modgui.ttl aether.lv2/modgui.ttl COPYONLY)
+else()
+	set(MODGUI_SEEALSO "")
+endif()
+
 configure_file(resources/manifest.ttl.in aether.lv2/manifest.ttl)
 configure_file(resources/aether.ttl.in aether.lv2/aether.ttl)
 
