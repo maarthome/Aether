@@ -15,7 +15,9 @@ https://github.com/ValdemarOrn/CloudSeed/tree/master/Documentation
 * [Downloads](#Downloads)
 * [Interfaces](#interfaces)
 	* [MOD GUI](#mod-gui)
+	* [Axes and units](#axes-and-units)
 	* [Editing the MOD GUI](#editing-the-mod-gui)
+* [Presets](#presets)
 * [Building](#Building)
 	* [Dependencies](#dependencies)
 	* [Compiling](#compiling)
@@ -76,6 +78,71 @@ The analyser strip across the top is decorative. Aether streams its spectrum
 over the atom `notify` port, and a MOD web GUI can only read control ports, so
 there is nothing for it to draw; use the native GUI when you want the live
 analyser.
+
+### Axes and units
+
+Every graph in both GUIs plots **frequency on the horizontal axis** (log, with
+labelled Hz ticks) and **dB on the vertical axis**:
+
+| Graph | Horizontal | Vertical |
+| ----- | ---------- | -------- |
+| Native GUI spectrum analyser | 15 Hz – 22 kHz, log | 0 to −60 dB |
+| Native GUI early/late filter curves | 15 Hz – 22 kHz, log | +7 to −24 dB |
+| MOD GUI response plots | 20 Hz – 20 kHz, log | +12 to −36 dB |
+
+Control read-outs already carry their units (Hz, ms, dB, %). The four dials
+without one — TAPS, STAGES, DELAYLINES and DECAY — are counts and a ratio, so
+they have no unit to show.
+
+The MOD GUI's three plots are **live**: the curves are computed in
+`aether.js` from the current cutoff, gain and enable values using the same
+maths as the plugin's GL shader, so the axes describe real data rather than
+decoration. The wide plot at the top draws the early and late paths as two
+curves rather than one, because those filters sit on different signal paths
+and multiplying them would show a response no signal actually gets.
+
+It cannot show a live input/output spectrum the way the native GUI does:
+Aether streams that over its atom `notify` port, and a MOD web GUI can only
+read control ports. Use the native GUI when you want the analyser.
+
+## Presets
+
+The bundle ships ten factory presets — five short spaces and five very large
+ones:
+
+| Short | Universe wide |
+| ----- | ------------- |
+| Drum Booth | Cathedral |
+| Tight Room | Glacier |
+| Vocal Plate | Nebula |
+| Wood Chamber | Event Horizon |
+| Slapback Ambience | Deep Space Wash |
+
+They are ordinary LV2 control-port presets, so every host loads them from its
+own preset menu — Ardour, Carla, mod-ui's settings panel (the gear on the
+pedal, not the icon: mod-ui renders a plugin's icon before it knows the preset
+list, so an in-icon selector is not possible) and the Zynthian's preset page.
+Saving your own works the same way: Aether has no state beyond its control
+ports, so hosts can store and recall a user preset without the plugin needing
+to do anything.
+
+Each preset writes all 47 control ports, so recalling one fully defines the
+sound rather than leaving whatever the previous preset set.
+
+### Editing the presets
+
+```bash
+# edit tools/presets.py, then
+python3 tools/gen_presets.py
+```
+
+A preset lists only what it changes; the rest come from the plugin's defaults.
+Every value is checked against the port's range and type in
+`resources/aether.ttl.in` first, so an out-of-range number, a misspelled port
+or a fractional value on an integer port stops generation instead of quietly
+producing a preset the host clamps to something else.
+
+`BUILD_PRESETS=OFF` leaves them out of the bundle.
 
 ### Editing the MOD GUI
 
@@ -303,6 +370,7 @@ JOBS=4 GUI_GL31=OFF ./build-lv2-pi.sh    # stock OpenGL 3.3 build
 | ----------- | ----------- | -------- |
 | BUILD_GUI | Build the native X11/Cocoa/Windows gui, and declare it in `aether.ttl`. With `off` the bundle contains no `ui:ui` and no UI description, so hosts see a plugin with no native UI. | `on` / `off` |
 | GUI_GL31 | Target OpenGL 3.1 / GLSL 1.40 in the GUI instead of 3.3. Required on the Raspberry Pi's V3D driver, where the default build cannot create a NanoVG context. `build-lv2-pi.sh` defaults it to `on`. | `on` / `off` |
+| BUILD_PRESETS | Install the ten factory presets into the bundle. Defaults to `on`. | `on` / `off` |
 | BUILD_MODGUI | Install the MOD web GUI (`modgui.ttl` and the `modgui` directory) into the bundle. Defaults to `on`. | `on` / `off` |
 | BUILD_TESTS | Build unit tests. The tests can be run using `make test` and individual tests can be found in `builds/tests/tests`. | `on` / `off` |
 | BUILD_BENCHMARKS | Build benchmarks. The benchmarks can be run using `make test` and individual benchmarks can be found in `builds/tests/benchmarks`. | `on` / `off` |

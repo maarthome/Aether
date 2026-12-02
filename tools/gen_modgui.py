@@ -8,11 +8,14 @@ screenshot/thumbnail artwork from one layout table plus the plugin's own TTL.
 Everything it writes is committed to the repository, so running this is only
 needed after editing tools/layout.py or the port list in resources/aether.ttl.in.
 """
+import json
 import math
 import os
 import re
 import subprocess
 import sys
+
+sys.dont_write_bytecode = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -81,6 +84,12 @@ def parse_ports(path):
             maximum=g(r"lv2:maximum ([-\d.e]+)", float),
             unit=g(r"units:unit units:(\w+)"),
             props=[p.strip() for p in re.findall(r"lv2:portProperty ([^;\n]+)", flat)],
+            # mod-ui swaps the formatted number for a scale point's label when
+            # the two match; Aether uses that to show "Off" at the bottom of
+            # the modulation and drive ranges.
+            zero_label=next((lab for lab, val in
+                             re.findall(r'rdfs:label "([^"]+)";\s*rdf:value ([-\d.]+)', b)
+                             if float(val) == 0.0), None),
         ))
     missing = [s for s, _ in AUDIO_IN + AUDIO_OUT if s not in audio]
     if missing:
@@ -132,14 +141,6 @@ def build_html(ports):
     a('    <span class="ae-model">ALGORITHMIC REVERB</span>')
     a('  </div>')
 
-    an = L.ANALYSER
-    a('  <div class="ae-screen" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px">'.format(**an))
-    a('    <div class="ae-screen-grid"></div>')
-    a('    <svg class="ae-screen-curve" viewBox="0 0 {w} {h}" preserveAspectRatio="none">'.format(**an))
-    a('      <path class="ae-curve-in" d="{d}"/>'.format(d=curve_path(an["w"], an["h"], 0)))
-    a('      <path class="ae-curve-out" d="{d}"/>'.format(d=curve_path(an["w"], an["h"], 1)))
-    a('    </svg>')
-    a('  </div>')
 
     for i, m in enumerate(L.METERS):
         a('  <div class="ae-meter" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px">'
@@ -179,9 +180,27 @@ def build_html(ports):
         a('  <div class="ae-sub" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px">'
           '<span class="ae-sub-title">{t}</span></div>'.format(t=esc(p["title"]), **p))
     for g in L.FILTER_GRAPHS:
-        a('  <div class="ae-graph" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px">'
-          '<svg viewBox="0 0 {w} {h}" preserveAspectRatio="none"><path d="{d}"/></svg>'
-          '</div>'.format(d=filter_path(g["w"], g["h"]), **g))
+        curves = [c["filters"] for c in g["curves"]]
+        a('  <div class="ae-graph" data-graph="{k}" data-curves=\'{f}\' '
+          'data-fmin="{fmin}" data-fmax="{fmax}" data-dbmax="{dbmax}" '
+          'data-dbmin="{dbmin}" data-w="{w}" data-h="{h}" '
+          'style="left:{x}px;top:{y}px;width:{w}px;height:{h}px">'
+          .format(k=g["key"], x=g["x"], y=g["y"], w=g["w"], h=g["h"],
+                  f=json.dumps(curves).replace("'", "&#39;"),
+                  fmin=L.GRAPH_FMIN, fmax=L.GRAPH_FMAX,
+                  dbmax=L.GRAPH_DBMAX, dbmin=L.GRAPH_DBMIN))
+        a('    <svg viewBox="0 0 {w} {h}">'.format(w=g["w"], h=g["h"]))
+        a('      ' + graph_axes_svg(g))
+        for ci, c in enumerate(g["curves"]):
+            a('      <path class="ae-response ae-response-{c}" data-curve="{i}"></path>'
+              .format(c=c["color"], i=ci))
+        a('    </svg>')
+        a('  </div>')
+        for ci, c in enumerate(g["curves"]):
+            if c["label"]:
+                a('  <span class="ae-legend ae-legend-{c}" style="left:{x}px;top:{y}px">'
+                  '{t}</span>'.format(c=c["color"], x=g["x"] + 8 + ci * 62,
+                                      y=g["y"] + 6, t=esc(c["label"])))
     for v in L.VLABELS:
         a('  <span class="ae-vlabel" style="left:{x}px;top:{y}px">{t}</span>'
           .format(t=esc(v["text"]), x=v["x"], y=v["y"]))
@@ -254,20 +273,96 @@ def build_html(ports):
     return "\n".join(o) + "\n"
 
 
-def curve_path(w, h, which):
-    """A still impulse-response silhouette for the analyser area."""
-    import random
-    rnd = random.Random(20260 + which)
+
+
+# --- filter response, mirroring the shader in src/UI/aether_ui.cpp --------
+CUTOFF_MAX = 22000.0
+
+
+def _lp6(f, cutoff):
+    c = 2.0 * cutoff - 1.0
+    a = c / (c + 1.0)
+    tmp = (a - 1.0) * (math.pi * f)
+    return 1.0 / math.sqrt(1.0 + tmp * tmp)
+
+
+def _lowshelf(f, cutoff, gain):
+    if cutoff >= 1.0:
+        return gain
+    sqrt2 = math.sqrt(2.0)
+    w = math.pi * f
+    K = math.tan(math.pi * cutoff / 2.0)
+    a0 = 1 + sqrt2 * K + K * K
+    a1 = (-2 + 2 * K * K) / a0
+    a2 = (1 - sqrt2 * K + K * K) / a0
+    sqrt2G = math.sqrt(2 * gain)
+    b0 = (1 + sqrt2G * K + gain * K * K) / a0
+    b1 = (-2 + 2 * gain * K * K) / a0
+    b2 = (1 - sqrt2G * K + gain * K * K) / a0
+    cosw, sinw = math.cos(w), math.sin(w)
+    sw2 = sinw * sinw
+    num = (b0 * (cosw * cosw - sw2) + b1 * cosw + b2) ** 2 + sw2 * (2 * b0 * cosw + b1) ** 2
+    den = (2 * cosw * cosw - 1 + a1 * cosw + a2) ** 2 + sw2 * (2 * cosw + a1) ** 2
+    return math.sqrt(num / den)
+
+
+def response_db(freq, filters, values):
+    # Combined magnitude in dB at freq Hz, as the GUI shader computes it.
+    f = freq / CUTOFF_MAX
+    g = 1.0
+    for kind, en_sym, cut_sym, gain_sym in filters:
+        if values.get(en_sym, 0.0) < 0.5:
+            continue
+        w = values.get(cut_sym, 0.0) / CUTOFF_MAX
+        if kind == "lp6":
+            g *= _lp6(f, w)
+        elif kind == "hp6":
+            g *= _lp6(w, f)
+        elif kind == "lowshelf":
+            g *= _lowshelf(f, w, 10.0 ** (values.get(gain_sym, 0.0) / 20.0))
+        elif kind == "highshelf":
+            g *= _lowshelf(w, f, 10.0 ** (values.get(gain_sym, 0.0) / 20.0))
+    return 20.0 * math.log10(max(g, 1e-7))
+
+
+def graph_x(freq, w):
+    return w * math.log(freq / L.GRAPH_FMIN) / math.log(L.GRAPH_FMAX / L.GRAPH_FMIN)
+
+
+def graph_y(db, h):
+    t = (L.GRAPH_DBMAX - db) / (L.GRAPH_DBMAX - L.GRAPH_DBMIN)
+    return h * min(1.0, max(0.0, t))
+
+
+def response_path(g, filters, values, n=120):
     pts = []
-    n = 150
     for i in range(n + 1):
         t = i / n
-        env = math.exp(-3.1 * t) * (1 - math.exp(-26 * t))
-        ripple = 0.55 + 0.45 * math.sin(t * 34 + which) * math.sin(t * 11.3)
-        v = env * ripple * (0.75 + 0.25 * rnd.random())
-        pts.append((t * w, h - v * h * (0.94 - 0.05 * which)))
-    d = "M0,{h} ".format(h=h) + " ".join("L{:.1f},{:.1f}".format(x, y) for x, y in pts)
-    return d + " L{w},{h} Z".format(w=w, h=h)
+        freq = L.GRAPH_FMIN * (L.GRAPH_FMAX / L.GRAPH_FMIN) ** t
+        pts.append((graph_x(freq, g["w"]),
+                    graph_y(response_db(freq, filters, values), g["h"])))
+    return "M" + " L".join("{:.1f},{:.1f}".format(x, y) for x, y in pts)
+
+
+def graph_axes_svg(g):
+    # Grid, ticks and labels: frequency on x (log), dB on y.
+    o = []
+    w, h = g["w"], g["h"]
+    ticks = L.GRAPH_FTICKS_WIDE if g.get("ticks") == "wide" else L.GRAPH_FTICKS
+    for freq, label in ticks:
+        x = graph_x(freq, w)
+        o.append('<line class="ae-grid" x1="%.1f" y1="0" x2="%.1f" y2="%d"/>' % (x, x, h))
+        o.append('<text class="ae-axis-x" x="%.1f" y="%d">%s</text>' % (x, h - 3, label))
+    for db in L.GRAPH_DBTICKS:
+        y = graph_y(db, h)
+        cls = "ae-grid ae-grid-zero" if db == 0 else "ae-grid"
+        o.append('<line class="%s" x1="0" y1="%.1f" x2="%d" y2="%.1f"/>' % (cls, y, w, y))
+        if db in (0, -24):
+            lab = ("+%d" % db) if db > 0 else str(db)
+            o.append('<text class="ae-axis-y" x="2" y="%.1f">%s</text>' % (y - 2, lab))
+    o.append('<text class="ae-axis-unit ae-axis-unit-x" x="%d" y="9">dB</text>' % (w - 3))
+    o.append('<text class="ae-axis-unit ae-axis-unit-x" x="%d" y="%d">Hz</text>' % (w - 3, h - 3))
+    return "".join(o)
 
 
 def filter_path(w, h):
@@ -390,7 +485,26 @@ CSS_HEAD = """/* Aether MOD GUI -- generated by tools/gen_modgui.py, do not edit
     border: 1px solid %(edge)s; border-radius: 3px;
 }
 .aether.{{{cns}}} .ae-graph svg { width: 100%%; height: 100%%; display: block; }
-.aether.{{{cns}}} .ae-graph path { fill: none; stroke: %(dim)s; stroke-width: 1.4; }
+.aether.{{{cns}}} .ae-response {
+    fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round;
+}
+.aether.{{{cns}}} .ae-response-accent  { stroke: %(accent)s; }
+.aether.{{{cns}}} .ae-response-accent2 { stroke: %(accent2)s; }
+.aether.{{{cns}}} .ae-legend {
+    position: absolute; font-size: 9px; letter-spacing: 1px;
+}
+.aether.{{{cns}}} .ae-legend-accent  { color: %(accent)s; }
+.aether.{{{cns}}} .ae-legend-accent2 { color: %(accent2)s; }
+.aether.{{{cns}}} .ae-grid { stroke: rgba(255,255,255,.10); stroke-width: 1; }
+.aether.{{{cns}}} .ae-grid-zero { stroke: rgba(255,255,255,.22); }
+.aether.{{{cns}}} .ae-axis-x,
+.aether.{{{cns}}} .ae-axis-y,
+.aether.{{{cns}}} .ae-axis-unit {
+    fill: %(dim)s; font-family: Helvetica, Arial, sans-serif; font-size: 8px;
+}
+.aether.{{{cns}}} .ae-axis-x { text-anchor: middle; }
+.aether.{{{cns}}} .ae-axis-unit { font-size: 7px; opacity: .75; }
+.aether.{{{cns}}} .ae-axis-unit-x { text-anchor: end; }
 .aether.{{{cns}}} .ae-vlabel {
     position: absolute; font-size: 9px; letter-spacing: 2px; color: %(dim)s;
     transform: rotate(-90deg); transform-origin: left top; white-space: nowrap;
@@ -599,18 +713,6 @@ def build_svg(ports):
     txt(16, 22, "AETHER", 15, C["text"], "start", 3, "700")
     txt(110, 22, "ALGORITHMIC REVERB", 9, C["dim"], "start", 2)
 
-    an = L.ANALYSER
-    a('<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="3" fill="{s}" stroke="{e}"/>'
-      .format(s=C["screen"], e=C["edge"], **an))
-    for gx in range(an["x"], an["x"] + an["w"], 60):
-        a('<line x1="{x}" y1="{y}" x2="{x}" y2="{y2}" stroke="#ffffff" stroke-opacity=".035"/>'
-          .format(x=gx, y=an["y"], y2=an["y"] + an["h"]))
-    a('<g transform="translate({x},{y})">'.format(x=an["x"], y=an["y"]))
-    a('<path d="{d}" fill="rgba(92,143,184,.22)" stroke="{c}" stroke-width="1"/>'
-      .format(d=curve_path(an["w"], an["h"], 0), c=C["accent"]))
-    a('<path d="{d}" fill="rgba(184,97,107,.20)" stroke="{c}" stroke-width="1"/>'
-      .format(d=curve_path(an["w"], an["h"], 1), c=C["accent2"]))
-    a('</g>')
 
     for i, m in enumerate(L.METERS):
         a('<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#0a0c10" stroke="{e}"/>'
@@ -641,12 +743,30 @@ def build_svg(ports):
         a('<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="4" fill="{p}" stroke="{e}"/>'
           .format(p=C["panel2"], e=C["edge"], **p))
         txt(p["x"] + p["w"] / 2, p["y"] + 13, p["title"], 9, C["dim"], "middle", 2)
+    defaults = {sym: p["default"] for sym, p in ports.items()}
     for g in L.FILTER_GRAPHS:
         a('<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="3" fill="{s}" stroke="{e}"/>'
-          .format(s=C["screen"], e=C["edge"], **g))
-        a('<g transform="translate({x},{y})"><path d="{d}" fill="none" stroke="{c}" '
-          'stroke-width="1.4"/></g>'.format(x=g["x"], y=g["y"],
-                                            d=filter_path(g["w"], g["h"]), c=C["dim"]))
+          .format(x=g["x"], y=g["y"], w=g["w"], h=g["h"], s=C["screen"], e=C["edge"]))
+        a('<g transform="translate({x},{y})">'.format(x=g["x"], y=g["y"]))
+        a(graph_axes_svg(g)
+          .replace('class="ae-grid ae-grid-zero"', 'stroke="#ffffff" stroke-opacity=".22"')
+          .replace('class="ae-grid"', 'stroke="#ffffff" stroke-opacity=".10"')
+          .replace('class="ae-axis-x"', 'fill="%s" font-size="8" text-anchor="middle" '
+                   'font-family="Helvetica,Arial,sans-serif"' % C["dim"])
+          .replace('class="ae-axis-y"', 'fill="%s" font-size="8" '
+                   'font-family="Helvetica,Arial,sans-serif"' % C["dim"])
+          .replace('class="ae-axis-unit ae-axis-unit-x"', 'fill="%s" font-size="7" '
+                   'text-anchor="end" font-family="Helvetica,Arial,sans-serif"' % C["dim"])
+          .replace('class="ae-axis-unit"', 'fill="%s" font-size="7" '
+                   'font-family="Helvetica,Arial,sans-serif"' % C["dim"]))
+        for c in g["curves"]:
+            a('<path d="{d}" fill="none" stroke="{col}" stroke-width="1.6" '
+              'stroke-linejoin="round"/>'.format(
+                  d=response_path(g, c["filters"], defaults), col=C[c["color"]]))
+        a('</g>')
+        for ci, c in enumerate(g["curves"]):
+            if c["label"]:
+                txt(g["x"] + 8 + ci * 62, g["y"] + 15, c["label"], 9, C[c["color"]], "start")
     for v in L.VLABELS:
         a('<text x="0" y="0" transform="translate({x},{y}) rotate(-90)" '
           'font-family="Helvetica,Arial,sans-serif" font-size="9" letter-spacing="2" '
@@ -747,6 +867,7 @@ PREVIEW_SHIM = r"""
 
     function fmt(p, v) {
         if (p.toggled) { return v >= 0.5 ? "ON" : "OFF"; }
+        if (p.zero && v === 0) { return p.zero; }
         var suffix = {pc: " %", ms: " ms", hz: " Hz", db: " dB", coef: ""}[p.unit] || "";
         if (p.integer || Math.abs(v) >= 1000) { return Math.round(v) + suffix; }
         return v.toFixed(2) + suffix;
@@ -795,13 +916,17 @@ PREVIEW_SHIM = r"""
                 });
                 return wrap(out);
             },
-            css: function (k, v) { nodes.forEach(function (n) { n.style[k] = v; }); return o; }
+            css: function (k, v) { nodes.forEach(function (n) { n.style[k] = v; }); return o; },
+            each: function (fn) { nodes.forEach(function (n) { fn.call(n); }); return o; }
         };
         nodes.forEach(function (n, i) { o[i] = n; });
         return o;
     }
 
     var icon = wrap([root]);
+    icon.find = function (sel) {
+        return wrap(Array.prototype.slice.call(root.querySelectorAll(sel)));
+    };
     var ports = Object.keys(PORTS).map(function (s) {
         return {symbol: s, value: PORTS[s]["default"]};
     });
@@ -823,7 +948,7 @@ def build_preview(ports):
         data[sym] = dict(min=p["minimum"], max=p["maximum"],
                          default=p["default"], unit=p["unit"] or "",
                          integer="integer" in props, toggled="toggled" in props,
-                         log="logarithmic" in props)
+                         log="logarithmic" in props, zero=p.get("zero_label"))
 
     return (
         "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"

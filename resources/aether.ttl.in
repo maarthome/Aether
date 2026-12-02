@@ -295,6 +295,10 @@
 		lv2:default 0.0;
 		lv2:minimum 0.0;
 		lv2:maximum 3.0;
+		lv2:scalePoint [
+			rdfs:label "Off";
+			rdf:value 0.0
+		];
 		units:unit units:ms
 	], [
 		a lv2:InputPort, lv2:ControlPort;
@@ -305,6 +309,10 @@
 		lv2:default 1;
 		lv2:minimum 0;
 		lv2:maximum 5;
+		lv2:scalePoint [
+			rdfs:label "Off";
+			rdf:value 0.0
+		];
 		units:unit units:hz
 	], [
 		a lv2:InputPort, lv2:ControlPort;
@@ -360,6 +368,10 @@
 		lv2:default 0.2;
 		lv2:minimum 0.0;
 		lv2:maximum 50.0;
+		lv2:scalePoint [
+			rdfs:label "Off";
+			rdf:value 0.0
+		];
 		units:unit units:ms
 	], [
 		a lv2:InputPort, lv2:ControlPort;
@@ -370,6 +382,10 @@
 		lv2:default 0.2;
 		lv2:minimum 0.0;
 		lv2:maximum 5.0;
+		lv2:scalePoint [
+			rdfs:label "Off";
+			rdf:value 0.0
+		];
 		units:unit units:hz
 	], [
 		a lv2:InputPort, lv2:ControlPort;
@@ -411,6 +427,10 @@
 		lv2:default 0.2;
 		lv2:minimum 0.0;
 		lv2:maximum 3.0;
+		lv2:scalePoint [
+			rdfs:label "Off";
+			rdf:value 0.0
+		];
 		units:unit units:ms
 	], [
 		a lv2:InputPort, lv2:ControlPort;
@@ -421,6 +441,10 @@
 		lv2:default 0.5;
 		lv2:minimum 0.0;
 		lv2:maximum 5.0;
+		lv2:scalePoint [
+			rdfs:label "Off";
+			rdf:value 0.0
+		];
 		units:unit units:hz
 	], [
 		a lv2:InputPort, lv2:ControlPort;

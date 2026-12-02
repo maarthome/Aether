@@ -203,6 +203,10 @@ namespace Aether {
 			size_t param_id;
 			std::string label = "";
 			std::string units = "";
+			// Shown instead of the number when the parameter sits at 0, for
+			// controls where 0 means the feature is off rather than "a very
+			// small amount of it" -- the modulation rates and depths.
+			std::string zero_label = "";
 			int radius;
 			float cx;
 			float cy;
@@ -995,7 +999,7 @@ namespace Aether {
 				});
 				attach_dial(diffusion, {
 					.param_id = 25,
-					.label = "RATE", .units = "Hz",
+					.label = "RATE", .units = "Hz", .zero_label = "Off",
 					.radius = 20, .cx = 185, .cy = 200,
 					.fill = "#1b1d23",
 					.font_size = "15sp",
@@ -1004,7 +1008,7 @@ namespace Aether {
 				});
 				attach_dial(diffusion, {
 					.param_id = 24,
-					.label = "DEPTH", .units = "ms",
+					.label = "DEPTH", .units = "ms", .zero_label = "Off",
 					.radius = 20, .cx = 185, .cy = 270,
 					.fill = "#1b1d23",
 					.font_size = "15sp",
@@ -1252,7 +1256,7 @@ namespace Aether {
 				});
 				attach_dial(delay, {
 					.param_id = 31,
-					.label = "RATE", .units = "Hz",
+					.label = "RATE", .units = "Hz", .zero_label = "Off",
 					.radius = 20, .cx = 186, .cy = 30,
 					.fill = "#1b1d23", .font_size = "15sp",
 					.curvature = 10.f,
@@ -1260,7 +1264,7 @@ namespace Aether {
 				});
 				attach_dial(delay, {
 					.param_id = 30,
-					.label = "DEPTH", .units = "ms",
+					.label = "DEPTH", .units = "ms", .zero_label = "Off",
 					.radius = 20, .cx = 186, .cy = 100,
 					.fill = "#1b1d23", .font_size = "15sp",
 					.curvature_type = DialInfo::CurvatureType::atan,
@@ -1372,7 +1376,7 @@ namespace Aether {
 				});
 				attach_dial(diffusion, {
 					.param_id = 36,
-					.label = "RATE", .units = "Hz",
+					.label = "RATE", .units = "Hz", .zero_label = "Off",
 					.radius = 20, .cx = 186, .cy = 30,
 					.fill = "#1b1d23", .font_size = "15sp",
 					.curvature = 10.f,
@@ -1380,7 +1384,7 @@ namespace Aether {
 				});
 				attach_dial(diffusion, {
 					.param_id = 35,
-					.label = "DEPTH", .units = "ms",
+					.label = "DEPTH", .units = "ms", .zero_label = "Off",
 					.radius = 20, .cx = 186, .cy = 100,
 					.fill = "#1b1d23", .font_size = "15sp",
 					.curvature = 5.f,
@@ -1958,6 +1962,9 @@ namespace Aether {
 		DialInfo info
 	) {
 		const auto val_to_str = [=, this](size_t param_id) {
+			if (!info.zero_label.empty() && get_parameter(param_id) == 0.f)
+				return info.zero_label;
+
 			const float val = info.to_display_val(get_parameter(param_id));
 			std::ostringstream ss;
 			ss.imbue(std::locale::classic());

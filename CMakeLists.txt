@@ -96,6 +96,26 @@ else()
 	set(UI_UI_DECL "")
 endif()
 
+# Factory presets. Each is a plain control-port preset, so hosts can load them
+# and save their own without the plugin needing any state support.
+option(BUILD_PRESETS "Install the factory presets into the bundle" ON)
+
+if (BUILD_PRESETS)
+	file(GLOB PRESET_FILES "${CMAKE_SOURCE_DIR}/resources/presets/*.ttl")
+	if (NOT PRESET_FILES)
+		message(FATAL_ERROR
+			"BUILD_PRESETS is on but resources/presets is empty; "
+			"run python3 tools/gen_presets.py")
+	endif()
+	foreach(preset_file ${PRESET_FILES})
+		get_filename_component(preset_name "${preset_file}" NAME)
+		configure_file("${preset_file}" "aether.lv2/presets/${preset_name}" COPYONLY)
+	endforeach()
+	file(READ "${CMAKE_SOURCE_DIR}/resources/presets.ttl" PRESET_MANIFEST)
+else()
+	set(PRESET_MANIFEST "")
+endif()
+
 configure_file(resources/manifest.ttl.in aether.lv2/manifest.ttl)
 configure_file(resources/aether.ttl.in aether.lv2/aether.ttl)
 
