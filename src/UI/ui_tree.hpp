@@ -381,10 +381,10 @@ namespace Aether {
 	protected:
 
 		static constexpr const char* m_vert_shader_code = ""
-			"#version 330 core\n"
+			AETHER_GLSL_HEADER
 
-			"layout(location = 0) in vec2 vertex_pos;"
-			"layout(location = 1) in vec2 vertex_uv;"
+			"in vec2 vertex_pos;"
+			"in vec2 vertex_uv;"
 
 			"uniform vec2 corner;"
 			"uniform vec2 dimensions;"

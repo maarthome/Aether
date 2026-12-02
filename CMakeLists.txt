@@ -27,6 +27,11 @@ include_directories(SYSTEM extern/lv2)
 add_subdirectory(src/DSP)
 
 option(BUILD_GUI "Build user interface" ON)
+# Build the GUI for OpenGL 3.1 / GLSL 1.40 instead of 3.3 / 1.50. Needed on
+# drivers that stop at 3.1 -- the Raspberry Pi's V3D among them, where the
+# default build fails at runtime with "GLSL 1.50 is not supported" and then
+# "failed to create a NanoVG context", so no window ever appears.
+option(GUI_GL31 "Target OpenGL 3.1 / GLSL 1.40 in the GUI (Raspberry Pi V3D)" OFF)
 
 if (BUILD_GUI)
 	add_subdirectory(src/UI)

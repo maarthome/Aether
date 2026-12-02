@@ -32,6 +32,10 @@ target_link_libraries(aether_ui PRIVATE nanovg)
 
 target_compile_definitions(aether_ui PRIVATE "$<$<CONFIG:RELEASE>:NDEBUG>")
 
+if (GUI_GL31)
+	target_compile_definitions(aether_ui PRIVATE AETHER_GL31)
+endif()
+
 # Platform
 
 if (CMAKE_SYSTEM_NAME STREQUAL "Windows")

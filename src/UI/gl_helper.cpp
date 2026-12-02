@@ -131,6 +131,14 @@ GLuint Shader::compile_shaders(const char* vert, const char* frag) {
 	GLuint program = glCreateProgram();
 	glAttachShader(program, vert_shader_id);
 	glAttachShader(program, frag_shader_id);
+
+	// Must happen before linking. Ignored for names the shader does not
+	// declare, and overridden by layout(location = ...) where that is used,
+	// so this is safe for both GLSL versions.
+	glBindAttribLocation(program, AETHER_ATTRIB_POS, "vertex_pos");
+	glBindAttribLocation(program, AETHER_ATTRIB_UV, "vertex_uv");
+	glBindFragDataLocation(program, 0, "color");
+
 	glLinkProgram(program);
 
 	glGetProgramiv(program, GL_LINK_STATUS, &result);

@@ -10,6 +10,7 @@
 #   JOBS=4 ./build-lv2-pi.sh --zynthian --zyn-enable # ... and register it there
 #   JOBS=4 PREFIX=/usr/local ./build-lv2-pi.sh      # system-wide local install
 #   JOBS=4 BUILD_GUI=OFF ./build-lv2-pi.sh          # MOD GUI only, no X11 GUI
+#   JOBS=4 GUI_GL31=OFF ./build-lv2-pi.sh           # stock OpenGL 3.3 GUI build
 #
 # The bundle carries both interfaces: the native X11 GUI (aether_ui.so) and the
 # MOD web GUI in aether.lv2/modgui, so one build covers Ardour/Carla on the dev
@@ -46,6 +47,11 @@ BUILD_DIR="${BUILD_DIR:-$ROOT/build}"
 BUILD_TYPE="${BUILD_TYPE:-Release}"
 BUILD_GUI="${BUILD_GUI:-ON}"
 BUILD_MODGUI="${BUILD_MODGUI:-ON}"
+# The Pi's V3D driver stops at OpenGL 3.1 / GLSL 1.40, so the stock GUI build
+# (GLSL 1.50 via NanoVG's GL3 backend, 3.30 in the plugin's own shaders) never
+# opens a window -- on the dev Pi and on the Zynthian's VNC display alike. On
+# by default here because this script only ever targets Raspberry Pis.
+GUI_GL31="${GUI_GL31:-ON}"
 PREFIX="${PREFIX:-}"
 
 PISTOMP_HOST="${PISTOMP_HOST:-pistomp@pistomp.local}"
@@ -88,7 +94,7 @@ else
 	SUDO=""
 fi
 
-echo "==> Aether: jobs=$JOBS type=$BUILD_TYPE gui=$BUILD_GUI modgui=$BUILD_MODGUI"
+echo "==> Aether: jobs=$JOBS type=$BUILD_TYPE gui=$BUILD_GUI modgui=$BUILD_MODGUI gl31=$GUI_GL31"
 
 # --- dependencies -----------------------------------------------------------
 missing=""
@@ -125,6 +131,7 @@ build_bundle() {
 		-DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
 		-DBUILD_GUI="$gui" \
 		-DBUILD_MODGUI="$BUILD_MODGUI" \
+		-DGUI_GL31="$GUI_GL31" \
 		${cmake_args[@]+"${cmake_args[@]}"} >&2
 
 	cmake --build "$dir" -j "$JOBS" >&2

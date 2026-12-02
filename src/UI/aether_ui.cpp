@@ -2055,7 +2055,7 @@ namespace Aether {
 				},
 			},
 			.frag_shader_code =
-				"#version 330 core\n"
+				AETHER_GLSL_HEADER
 
 				"in vec2 position;"
 				"out vec4 color;"
@@ -2150,9 +2150,7 @@ namespace Aether {
 		});
 
 		{
-			std::string frag_shader_code = R"(
-				#version 330 core
-
+			std::string frag_shader_code = AETHER_GLSL_HEADER R"(
 				in vec2 position;
 				out vec4 color;
 

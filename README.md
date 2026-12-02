@@ -271,11 +271,38 @@ sudo apt install build-essential cmake libx11-dev libgl-dev libglx-dev
 
 Run `./build-lv2-pi.sh --help` for the full list.
 
+#### OpenGL on the Raspberry Pi
+
+The stock GUI build targets OpenGL 3.3: NanoVG's GL3 backend compiles its
+shaders as GLSL 1.50 and Aether's own shaders declare `#version 330 core`. The
+Pi's V3D driver stops at OpenGL 3.1 / GLSL 1.40, so on a Pi the window never
+opens and jalv reports:
+
+```
+0:1(10): error: GLSL 1.50 is not supported. Supported versions are: 1.10, 1.20, 1.30, 1.40, 1.00 ES, and 3.00 ES
+failed to create a NanoVG context
+```
+
+`GUI_GL31=ON` targets GLSL 1.40 instead, which V3D accepts. It lowers Aether's
+three shaders to `#version 140`, binds the vertex attributes by name at link
+time (`layout(location = ...)` needs 3.30), and compiles NanoVG's GL3 backend
+against a copy of `nanovg_gl.h` with its one `#version 150 core` line changed
+— the submodule itself is untouched, and the build fails loudly if upstream
+ever changes that line. Nothing in either set of shaders needs more than 1.40.
+
+`build-lv2-pi.sh` turns it on by default, since it only ever targets Pis. This
+affects the native GUI on the dev Pi and on the Zynthian's VNC display alike:
+
+```bash
+JOBS=4 GUI_GL31=OFF ./build-lv2-pi.sh    # stock OpenGL 3.3 build
+```
+
 ### Additional Options
 
 | Option      | Description | Values   |
 | ----------- | ----------- | -------- |
 | BUILD_GUI | Build the native X11/Cocoa/Windows gui, and declare it in `aether.ttl`. With `off` the bundle contains no `ui:ui` and no UI description, so hosts see a plugin with no native UI. | `on` / `off` |
+| GUI_GL31 | Target OpenGL 3.1 / GLSL 1.40 in the GUI instead of 3.3. Required on the Raspberry Pi's V3D driver, where the default build cannot create a NanoVG context. `build-lv2-pi.sh` defaults it to `on`. | `on` / `off` |
 | BUILD_MODGUI | Install the MOD web GUI (`modgui.ttl` and the `modgui` directory) into the bundle. Defaults to `on`. | `on` / `off` |
 | BUILD_TESTS | Build unit tests. The tests can be run using `make test` and individual tests can be found in `builds/tests/tests`. | `on` / `off` |
 | BUILD_BENCHMARKS | Build benchmarks. The benchmarks can be run using `make test` and individual benchmarks can be found in `builds/tests/benchmarks`. | `on` / `off` |
