@@ -326,9 +326,18 @@ target device. Defaults, overridable in the environment:
 JOBS=4 ZYNTHIAN_LV2=/usr/local/lib/lv2 ./build-lv2-pi.sh --zynthian
 ```
 
-The script copies the bundle only; it does not restart anything on the target.
-Restart mod-ui on the pi-Stomp, or regenerate the plugin list on the Zynthian,
-for the new build to be picked up.
+Copying the bundle is not enough on either device, because both cache what
+they know about a plugin:
+
+```bash
+JOBS=4 ./build-lv2-pi.sh --pistomp --pistomp-reload   # restarts mod-ui
+JOBS=4 ./build-lv2-pi.sh --zynthian --zyn-enable      # rebuilds the engines DB
+```
+
+mod-ui caches plugin info, the preset list included, so a bundle that gains
+presets keeps showing the old list until the service restarts.
+`PISTOMP_RELOAD_CMD` overrides the restart command if the service is named
+something else on your image.
 
 Other useful variables:
 

@@ -8,6 +8,7 @@
 #   JOBS=4 ./build-lv2-pi.sh --zynthian             # ... and copy to the Zynthian
 #   JOBS=4 ./build-lv2-pi.sh --all --no-local       # both devices, nothing locally
 #   JOBS=4 ./build-lv2-pi.sh --zynthian --zyn-enable # ... and register it there
+#   JOBS=4 ./build-lv2-pi.sh --pistomp --pistomp-reload  # ... and restart mod-ui
 #   JOBS=4 PREFIX=/usr/local ./build-lv2-pi.sh      # system-wide local install
 #   JOBS=4 BUILD_GUI=OFF ./build-lv2-pi.sh          # MOD GUI only, no X11 GUI
 #   JOBS=4 GUI_GL31=OFF ./build-lv2-pi.sh           # stock OpenGL 3.3 GUI build
@@ -60,12 +61,16 @@ ZYNTHIAN_HOST="${ZYNTHIAN_HOST:-root@zynthian.local}"
 ZYNTHIAN_LV2="${ZYNTHIAN_LV2:-/usr/lib/lv2}"
 ZYNTHIAN_BUILD_GUI="${ZYNTHIAN_BUILD_GUI:-$BUILD_GUI}"
 PLUGIN_URI="${PLUGIN_URI:-http://github.com/Dougal-s/Aether}"
+# mod-ui caches plugin info, presets included, so a bundle that gains presets
+# keeps showing the old list until the service is restarted.
+PISTOMP_RELOAD_CMD="${PISTOMP_RELOAD_CMD:-sudo systemctl restart mod-ui}"
 ZYN_TOOL="${ZYN_TOOL:-/zynthian/zynthian-sys/sbin/zynengine_tool.py}"
 
 do_local=1
 do_pistomp=0
 do_zynthian=0
 do_zyn_rescan=0
+do_pistomp_reload=0
 cmake_args=()
 
 while [ $# -gt 0 ]; do
@@ -75,6 +80,7 @@ while [ $# -gt 0 ]; do
 		--all)      do_pistomp=1; do_zynthian=1 ;;
 		--no-local) do_local=0 ;;
 		--zyn-enable|--zyn-rescan) do_zyn_rescan=1 ;;
+		--pistomp-reload) do_pistomp_reload=1 ;;
 		--help|-h)
 			awk 'NR>1 && /^#/ { sub(/^# ?/, ""); print; next } NR>1 { exit }' \
 				"${BASH_SOURCE[0]}"
@@ -181,9 +187,20 @@ deploy() {
 
 rc=0
 if [ "$do_pistomp" = 1 ]; then
-	deploy "pi-Stomp" "$PISTOMP_HOST" "$PISTOMP_LV2" \
-		"restart mod-ui (or reboot) so it rescans and picks up the MOD GUI." \
-		"$BUNDLE" || rc=1
+	ps_hint="mod-ui caches plugin info: re-run with --pistomp-reload, or on the"
+	ps_hint="$ps_hint device: $PISTOMP_RELOAD_CMD"
+	[ "$do_pistomp_reload" = 1 ] && ps_hint="restarting mod-ui..."
+
+	if deploy "pi-Stomp" "$PISTOMP_HOST" "$PISTOMP_LV2" "$ps_hint" "$BUNDLE"; then
+		if [ "$do_pistomp_reload" = 1 ]; then
+			ssh "$PISTOMP_HOST" "$PISTOMP_RELOAD_CMD" \
+				|| { echo "    restarting mod-ui failed; check the service name with" >&2
+				     echo "    ssh $PISTOMP_HOST 'systemctl list-units --type=service | grep -i mod'" >&2
+				     rc=1; }
+		fi
+	else
+		rc=1
+	fi
 fi
 if [ "$do_zynthian" = 1 ]; then
 	zyn_hint="not registered yet: re-run with --zyn-enable, or on the device:"
