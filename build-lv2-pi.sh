@@ -183,6 +183,9 @@ if [ "$do_local" = 1 ]; then
 	$SUDO cp -r "$BUNDLE" "$LV2_DIR/"
 	echo "==> installed $LV2_DIR/aether.lv2"
 	find "$LV2_DIR/aether.lv2" -maxdepth 2 -type f | sort | sed 's/^/    /'
+	echo
+	echo "Soundshed Guitar adds plugins by file, not by scanning: in its Plugin"
+	echo "Host, pick $LV2_DIR/aether.lv2/manifest.ttl"
 fi
 
 # --- deploy -----------------------------------------------------------------

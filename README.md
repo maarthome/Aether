@@ -377,6 +377,26 @@ native UI instead (DSP + MOD GUI only), built separately into
 JOBS=4 ZYNTHIAN_BUILD_GUI=OFF ./build-lv2-pi.sh --all
 ```
 
+#### Soundshed Guitar
+
+Soundshed's Plugin Host does not scan the LV2 directories — it adds a plugin
+from a file you pick, and for an LV2 bundle that file is `manifest.ttl`. So
+nothing needs deploying: a plain local build already puts Aether where
+Soundshed can reach it.
+
+```bash
+JOBS=4 ./build-lv2-pi.sh
+```
+
+Then in Soundshed's Plugin Host, choose:
+
+```
+~/.lv2/aether.lv2/manifest.ttl
+```
+
+Picking the folder itself is rejected, and so is `aether_dsp.so` on its own —
+it has to be the manifest. The script prints the path after a local install.
+
 #### Registering the plugin on the Zynthian
 
 Copying the bundle is not enough. Zynthian keeps an engines database
