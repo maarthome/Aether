@@ -23,7 +23,14 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
 from gen_modgui import parse_ports, TTL_IN, PLUGIN_URI  # noqa: E402
-from presets import PRESETS  # noqa: E402
+from presets import PRESETS as CURATED_PRESETS  # noqa: E402
+
+try:  # presets pulled off a device by tools/import_preset.py
+    from presets_user import PRESETS as USER_PRESETS  # noqa: E402
+except ImportError:
+    USER_PRESETS = []
+
+PRESETS = list(CURATED_PRESETS) + list(USER_PRESETS)
 
 OUTDIR = os.path.join(ROOT, "resources", "presets")
 BASE_URI = "https://github.com/maarthome/Aether/presets"

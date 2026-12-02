@@ -221,6 +221,30 @@ to do anything.
 Each preset writes all 47 control ports, so recalling one fully defines the
 sound rather than leaving whatever the previous preset set.
 
+### Importing a preset you saved on a device
+
+A preset saved from the MOD GUI exists only on that device — mod-ui writes it
+as an LV2 preset bundle under `~/.lv2` and nothing else ever sees it, so it
+will not appear on the Zynthian. `tools/import_preset.py` pulls it back here
+and turns it into a factory preset, which ships to both:
+
+```bash
+python3 tools/import_preset.py --list
+python3 tools/import_preset.py --all
+python3 tools/gen_presets.py
+JOBS=4 ./build-lv2-pi.sh --all --zyn-enable --pistomp-reload
+```
+
+`--name "Big Hall"` imports just one. Imported presets land in
+`tools/presets_user.py`, kept apart from the curated ones in
+`tools/presets.py` but generated into the bundle identically, and re-importing
+the same name updates its entry rather than adding a second. Only values that
+differ from the plugin's defaults are recorded, so the entry reads as a
+description of the preset rather than a dump of 47 numbers.
+
+`--host` and `--lv2-dir` point it somewhere else; the defaults are
+`pistomp@pistomp.local` and `~/.lv2`, which is mod-ui's `MOD_USER_PLUGINS_DIR`.
+
 ### Editing the presets
 
 ```bash
