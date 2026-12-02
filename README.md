@@ -17,6 +17,7 @@ https://github.com/ValdemarOrn/CloudSeed/tree/master/Documentation
 	* [MOD GUI](#mod-gui)
 	* [Axes and units](#axes-and-units)
 	* [Editing the MOD GUI](#editing-the-mod-gui)
+	* [The seeds](#the-seeds)
 * [Presets](#presets)
 * [Building](#Building)
 	* [Dependencies](#dependencies)
@@ -112,6 +113,47 @@ so `aether.js` drives these itself and writes back through
 It cannot show a live input/output spectrum the way the native GUI does:
 Aether streams that over its atom `notify` port, and a MOD web GUI can only
 read control ports. Use the native GUI when you want the analyser.
+
+### The seeds
+
+Aether's reverb is built from randomly generated numbers rather than fixed
+tables, and the four seed values choose which random numbers. Each drives a
+different part, so changing one re-rolls that part and leaves the rest alone:
+
+| Seed | What it generates |
+| ---- | ----------------- |
+| TAPS | The early reflection pattern: the gap before each tap (a running sum of random numbers, scaled by LENGTH) and how loud each one is (the DECAY curve times a random amount) |
+| EARLY DIFF | The early diffusion all-pass stage lengths, and each stage's own modulation depth and rate within the limits the DELAY, DEPTH and RATE knobs set |
+| DELAY | The lengths of the late reverb's delay lines — the tank's resonant character and the pitch of its tail |
+| LATE DIFF | The same as EARLY DIFF, for the late diffusion stages |
+
+They are plain integers from 1 to 99999 with no inherent order: 5000 is not
+"more" than 4999, just different. Two rooms of the same size with different
+seeds sound like two different rooms. Changing one is an audible jump, not a
+sweep, which is why they are marked `causesArtifacts` — step them while
+nothing is sounding, or accept the glitch.
+
+**CROSSMIX** decides how much the left and right channels share those random
+numbers, and it runs the opposite way to most width controls:
+
+* **0%** — the two channels use completely different random sequences. Widest.
+* **100%** — both channels sit at the midpoint of the same blend, so left and
+  right are identical. Narrowest.
+
+The default is 80%, which is fairly correlated. The large presets here use
+0–10% for width, the small ones leave it near the default.
+
+**INTERPOLATE** turns on fractional-delay reads in the diffusers, so the
+modulated delay lines glide instead of stepping between samples. On costs a
+little CPU and is what you want when the modulation is audible; off is
+cheaper.
+
+### Adjusting them
+
+The seeds are ordinary control ports, so everything that touches a parameter
+can touch them — the native GUI's seed row, the MOD GUI's SEEDS boxes (drag
+the label above a box, or click the number and type), a host's generic
+controls, MIDI learn, and automation.
 
 ## Presets
 

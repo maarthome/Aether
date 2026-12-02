@@ -49,7 +49,7 @@
 		[ lv2:symbol "late_high_shelf_gain" ; pset:value -6 ] ,
 		[ lv2:symbol "late_high_cut_enabled" ; pset:value 0 ] ,
 		[ lv2:symbol "late_high_cut_cutoff" ; pset:value 20000 ] ,
-		[ lv2:symbol "seed_crossmix" ; pset:value 100 ] ,
+		[ lv2:symbol "seed_crossmix" ; pset:value 10 ] ,
 		[ lv2:symbol "tap_seed" ; pset:value 4417 ] ,
 		[ lv2:symbol "early_diffusion_seed" ; pset:value 1 ] ,
 		[ lv2:symbol "delay_seed" ; pset:value 2960 ] ,

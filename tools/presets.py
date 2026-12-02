@@ -48,7 +48,7 @@ PRESETS = [
         "late_diffusion_stages": 8.0, "late_diffusion_delay": 30.0,
         "late_high_shelf_enabled": 1.0, "late_high_shelf_cutoff": 4000.0,
         "late_high_shelf_gain": -4.0,
-        "seed_crossmix": 95.0, "tap_seed": 7705.0, "late_diffusion_seed": 3312.0,
+        "seed_crossmix": 22.0, "tap_seed": 7705.0, "late_diffusion_seed": 3312.0,
     }),
     ("wood-chamber", "Short 4 — Wood Chamber", {
         "mix": 34.0, "dry_level": 80.0, "predelay_level": 16.0,
@@ -89,7 +89,7 @@ PRESETS = [
         "late_delay_mod_depth": 2.0, "late_delay_mod_rate": 0.15,
         "late_high_shelf_enabled": 1.0, "late_high_shelf_cutoff": 3000.0,
         "late_high_shelf_gain": -6.0,
-        "seed_crossmix": 100.0, "tap_seed": 4417.0, "delay_seed": 2960.0,
+        "seed_crossmix": 10.0, "tap_seed": 4417.0, "delay_seed": 2960.0,
     }),
     ("glacier", "Universe 2 — Glacier", {
         "mix": 62.0, "dry_level": 55.0, "predelay_level": 20.0,
@@ -104,7 +104,7 @@ PRESETS = [
         "late_low_shelf_enabled": 1.0, "late_low_shelf_cutoff": 80.0,
         "late_low_shelf_gain": -3.0,
         "late_high_cut_enabled": 1.0, "late_high_cut_cutoff": 2500.0,
-        "seed_crossmix": 100.0, "delay_seed": 7781.0, "late_diffusion_seed": 5512.0,
+        "seed_crossmix": 5.0, "delay_seed": 7781.0, "late_diffusion_seed": 5512.0,
     }),
     ("nebula", "Universe 3 — Nebula", {
         "mix": 65.0, "dry_level": 52.0, "predelay_level": 18.0,
@@ -120,7 +120,7 @@ PRESETS = [
         "late_high_shelf_enabled": 1.0, "late_high_shelf_cutoff": 2200.0,
         "late_high_shelf_gain": -5.0,
         "late_diffusion_drive": -4.0,
-        "seed_crossmix": 100.0, "tap_seed": 6198.0, "late_diffusion_seed": 8321.0,
+        "seed_crossmix": 0.0, "tap_seed": 6198.0, "late_diffusion_seed": 8321.0,
     }),
     ("event-horizon", "Universe 4 — Event Horizon", {
         "mix": 72.0, "dry_level": 45.0, "predelay_level": 14.0,
@@ -136,7 +136,7 @@ PRESETS = [
         "late_low_shelf_gain": -2.0,
         "late_high_cut_enabled": 1.0, "late_high_cut_cutoff": 4000.0,
         "late_order": 1.0,
-        "seed_crossmix": 100.0, "delay_seed": 3077.0, "late_diffusion_seed": 9914.0,
+        "seed_crossmix": 8.0, "delay_seed": 3077.0, "late_diffusion_seed": 9914.0,
     }),
     ("deep-space-wash", "Universe 5 — Deep Space Wash", {
         "mix": 78.0, "dry_level": 38.0, "predelay_level": 10.0,
@@ -153,6 +153,6 @@ PRESETS = [
         "late_low_shelf_gain": -5.0,
         "late_high_cut_enabled": 1.0, "late_high_cut_cutoff": 5000.0,
         "late_diffusion_drive": -8.0,
-        "seed_crossmix": 100.0, "tap_seed": 8456.0, "delay_seed": 6603.0,
+        "seed_crossmix": 0.0, "tap_seed": 8456.0, "delay_seed": 6603.0,
     }),
 ]
