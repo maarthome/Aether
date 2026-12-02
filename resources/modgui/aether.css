@@ -116,6 +116,16 @@
 }
 .aether.{{{cns}}} .ae-legend-accent  { color: #5c8fb8; }
 .aether.{{{cns}}} .ae-legend-accent2 { color: #b8616b; }
+.aether.{{{cns}}} .ae-handle {
+    position: absolute; width: 11px; height: 11px; margin: -6px 0 0 -6px;
+    border-radius: 50%; border: 2px solid #0b0d11;
+    cursor: grab; opacity: 0; pointer-events: none;
+    transition: opacity .12s linear;
+}
+.aether.{{{cns}}} .ae-handle.on { opacity: 1; pointer-events: auto; }
+.aether.{{{cns}}} .ae-handle.dragging { cursor: grabbing; }
+.aether.{{{cns}}} .ae-handle-accent  { background: #5c8fb8; }
+.aether.{{{cns}}} .ae-handle-accent2 { background: #b8616b; }
 .aether.{{{cns}}} .ae-grid { stroke: rgba(255,255,255,.10); stroke-width: 1; }
 .aether.{{{cns}}} .ae-grid-zero { stroke: rgba(255,255,255,.22); }
 .aether.{{{cns}}} .ae-axis-x,

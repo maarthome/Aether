@@ -101,6 +101,14 @@ decoration. The wide plot at the top draws the early and late paths as two
 curves rather than one, because those filters sit on different signal paths
 and multiplying them would show a response no signal actually gets.
 
+The curves carry draggable handles, one per filter, matching the native GUI's
+gesture: drag sideways for the cutoff frequency, up and down for shelf gain
+where the filter has one. Ctrl (or Cmd) drags finely, Shift resets that
+filter to its defaults, and a handle only appears while its filter is
+switched on. mod-ui has no widget for a control that moves two ports at once,
+so `aether.js` drives these itself and writes back through
+`funcs.set_port_value()`.
+
 It cannot show a live input/output spectrum the way the native GUI does:
 Aether streams that over its atom `notify` port, and a MOD web GUI can only
 read control ports. Use the native GUI when you want the analyser.

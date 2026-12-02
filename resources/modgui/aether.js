@@ -13,7 +13,7 @@
  * The knob pointers, the drag handling and the numeric read-outs are all
  * handled by mod-ui through the mod-role attributes in aether.html.
  */
-function (event) {
+function (event, funcs) {
     var icon = event.icon;
     if (!icon) {
         return;
@@ -26,6 +26,10 @@ function (event) {
         store.aetherValues = {};
     }
     var values = store.aetherValues;
+    /* funcs.set_port_value is how a modgui script writes back to the host. */
+    if (funcs) {
+        store.aetherFuncs = funcs;
+    }
 
     /* ---- control painting ------------------------------------------- */
 
@@ -159,6 +163,149 @@ function (event) {
         });
     }
 
+    /* ---- draggable filter handles ------------------------------------ */
+
+    function num(el, name) {
+        return parseFloat(el.getAttribute(name));
+    }
+
+    function clamp(v, lo, hi) {
+        return Math.min(hi, Math.max(lo, v));
+    }
+
+    function placeHandles() {
+        icon.find('.ae-graph').each(function () {
+            var graph = this;
+            var fmin = num(graph, 'data-fmin');
+            var fmax = num(graph, 'data-fmax');
+            var dbmax = num(graph, 'data-dbmax');
+            var dbmin = num(graph, 'data-dbmin');
+            var w = num(graph, 'data-w');
+            var h = num(graph, 'data-h');
+            var span = Math.log(fmax / fmin);
+            var handles = graph.querySelectorAll('.ae-handle');
+
+            for (var i = 0; i < handles.length; i++) {
+                var el = handles[i];
+                var cut = values[el.getAttribute('data-cut')];
+                var gainSym = el.getAttribute('data-gain');
+                var db = gainSym ? (values[gainSym] || 0) : 0;
+                if (cut === undefined) {
+                    continue;
+                }
+                var x = w * Math.log(Math.max(cut, fmin) / fmin) / span;
+                var y = h * (dbmax - db) / (dbmax - dbmin);
+                el.style.left = clamp(x, 0, w).toFixed(1) + 'px';
+                el.style.top = clamp(y, 0, h).toFixed(1) + 'px';
+
+                var on = values[el.getAttribute('data-enable')] >= 0.5;
+                if (on) {
+                    el.classList.add('on');
+                } else {
+                    el.classList.remove('on');
+                }
+            }
+        });
+    }
+
+    function setPort(symbol, value) {
+        values[symbol] = value;
+        if (store.aetherFuncs && store.aetherFuncs.set_port_value) {
+            store.aetherFuncs.set_port_value(symbol, value);
+        }
+        paint(symbol, value);
+    }
+
+    function bindHandles() {
+        icon.find('.ae-graph').each(function () {
+            var graph = this;
+            var handles = graph.querySelectorAll('.ae-handle');
+            for (var i = 0; i < handles.length; i++) {
+                bindHandle(graph, handles[i]);
+            }
+        });
+    }
+
+    function bindHandle(graph, el) {
+        if (el.getAttribute('data-bound')) {
+            return;
+        }
+        el.setAttribute('data-bound', '1');
+
+        var drag = null;
+
+        el.addEventListener('pointerdown', function (ev) {
+            var cutSym = el.getAttribute('data-cut');
+            var gainSym = el.getAttribute('data-gain');
+
+            if (ev.shiftKey) {
+                /* Same as the native GUI: shift resets to the defaults. */
+                setPort(cutSym, num(el, 'data-cut-default'));
+                if (gainSym) {
+                    setPort(gainSym, num(el, 'data-gain-default'));
+                }
+                refresh();
+                ev.preventDefault();
+                return;
+            }
+
+            drag = {
+                x: ev.clientX,
+                y: ev.clientY,
+                cut: values[cutSym],
+                gain: gainSym ? values[gainSym] : 0,
+                w: num(graph, 'data-w'),
+                h: num(graph, 'data-h'),
+                span: Math.log(num(graph, 'data-fmax') / num(graph, 'data-fmin')),
+                dbSpan: num(graph, 'data-dbmax') - num(graph, 'data-dbmin')
+            };
+            el.classList.add('dragging');
+            if (el.setPointerCapture) {
+                el.setPointerCapture(ev.pointerId);
+            }
+            ev.preventDefault();
+        });
+
+        el.addEventListener('pointermove', function (ev) {
+            if (!drag) {
+                return;
+            }
+            var fine = (ev.ctrlKey || ev.metaKey) ? 0.25 : 1;
+            var cutSym = el.getAttribute('data-cut');
+            var gainSym = el.getAttribute('data-gain');
+
+            var dx = fine * (ev.clientX - drag.x) / drag.w;
+            setPort(cutSym, clamp(drag.cut * Math.exp(drag.span * dx),
+                                  num(el, 'data-cut-min'), num(el, 'data-cut-max')));
+
+            if (gainSym) {
+                var dy = fine * (drag.y - ev.clientY) / drag.h;
+                setPort(gainSym, clamp(drag.gain + dy * drag.dbSpan,
+                                       num(el, 'data-gain-min'), num(el, 'data-gain-max')));
+            }
+            refresh();
+            ev.preventDefault();
+        });
+
+        function end(ev) {
+            if (!drag) {
+                return;
+            }
+            drag = null;
+            el.classList.remove('dragging');
+            if (el.releasePointerCapture && ev.pointerId !== undefined) {
+                try { el.releasePointerCapture(ev.pointerId); } catch (e) { /* gone */ }
+            }
+        }
+        el.addEventListener('pointerup', end);
+        el.addEventListener('pointercancel', end);
+    }
+
+    function refresh() {
+        drawGraphs();
+        placeHandles();
+    }
+
     /* ---- events ------------------------------------------------------ */
 
     switch (event.type) {
@@ -168,13 +315,14 @@ function (event) {
                 values[ports[i].symbol] = ports[i].value;
                 paint(ports[i].symbol, ports[i].value);
             }
-            drawGraphs();
+            bindHandles();
+            refresh();
             break;
 
         case 'change':
             values[event.symbol] = event.value;
             paint(event.symbol, event.value);
-            drawGraphs();
+            refresh();
             break;
 
         default:

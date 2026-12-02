@@ -126,6 +126,16 @@ body { margin:0; padding:24px 112px; background:#0d0f13; }
 }
 .aether._preview .ae-legend-accent  { color: #5c8fb8; }
 .aether._preview .ae-legend-accent2 { color: #b8616b; }
+.aether._preview .ae-handle {
+    position: absolute; width: 11px; height: 11px; margin: -6px 0 0 -6px;
+    border-radius: 50%; border: 2px solid #0b0d11;
+    cursor: grab; opacity: 0; pointer-events: none;
+    transition: opacity .12s linear;
+}
+.aether._preview .ae-handle.on { opacity: 1; pointer-events: auto; }
+.aether._preview .ae-handle.dragging { cursor: grabbing; }
+.aether._preview .ae-handle-accent  { background: #5c8fb8; }
+.aether._preview .ae-handle-accent2 { background: #b8616b; }
 .aether._preview .ae-grid { stroke: rgba(255,255,255,.10); stroke-width: 1; }
 .aether._preview .ae-grid-zero { stroke: rgba(255,255,255,.22); }
 .aether._preview .ae-axis-x,
@@ -299,6 +309,11 @@ body { margin:0; padding:24px 112px; background:#0d0f13; }
       <path class="ae-response ae-response-accent" data-curve="0"></path>
       <path class="ae-response ae-response-accent2" data-curve="1"></path>
     </svg>
+    <div class="ae-handle ae-handle-accent" data-enable="early_low_cut_enabled" data-cut="early_low_cut_cutoff" data-cut-min="15.0" data-cut-max="22000.0" data-cut-default="15.0" title="Early Low Cut Cutoff"></div>
+    <div class="ae-handle ae-handle-accent" data-enable="early_high_cut_enabled" data-cut="early_high_cut_cutoff" data-cut-min="15.0" data-cut-max="22000.0" data-cut-default="20000.0" title="Early High Cut Cutoff"></div>
+    <div class="ae-handle ae-handle-accent2" data-enable="late_low_shelf_enabled" data-cut="late_low_shelf_cutoff" data-cut-min="15.0" data-cut-max="22000.0" data-cut-default="100.0" title="Late Low Shelf Cutoff" data-gain="late_low_shelf_gain" data-gain-min="-24.0" data-gain-max="0.0" data-gain-default="-2.0"></div>
+    <div class="ae-handle ae-handle-accent2" data-enable="late_high_shelf_enabled" data-cut="late_high_shelf_cutoff" data-cut-min="15.0" data-cut-max="22000.0" data-cut-default="1500.0" title="Late high Shelf Cutoff" data-gain="late_high_shelf_gain" data-gain-min="-24.0" data-gain-max="0.0" data-gain-default="-3.0"></div>
+    <div class="ae-handle ae-handle-accent2" data-enable="late_high_cut_enabled" data-cut="late_high_cut_cutoff" data-cut-min="15.0" data-cut-max="22000.0" data-cut-default="20000.0" title="Late High Cut Cutoff"></div>
   </div>
   <span class="ae-legend ae-legend-accent" style="left:32px;top:48px">EARLY</span>
   <span class="ae-legend ae-legend-accent2" style="left:94px;top:48px">LATE</span>
@@ -307,12 +322,17 @@ body { margin:0; padding:24px 112px; background:#0d0f13; }
       <line class="ae-grid" x1="39.6" y1="0" x2="39.6" y2="72"/><text class="ae-axis-x" x="39.6" y="69">100</text><line class="ae-grid" x1="96.3" y1="0" x2="96.3" y2="72"/><text class="ae-axis-x" x="96.3" y="69">1k</text><line class="ae-grid" x1="152.9" y1="0" x2="152.9" y2="72"/><text class="ae-axis-x" x="152.9" y="69">10k</text><line class="ae-grid" x1="0" y1="0.0" x2="170" y2="0.0"/><line class="ae-grid ae-grid-zero" x1="0" y1="18.0" x2="170" y2="18.0"/><text class="ae-axis-y" x="2" y="16.0">0</text><line class="ae-grid" x1="0" y1="36.0" x2="170" y2="36.0"/><line class="ae-grid" x1="0" y1="54.0" x2="170" y2="54.0"/><text class="ae-axis-y" x="2" y="52.0">-24</text><text class="ae-axis-unit ae-axis-unit-x" x="167" y="9">dB</text><text class="ae-axis-unit ae-axis-unit-x" x="167" y="69">Hz</text>
       <path class="ae-response ae-response-accent" data-curve="0"></path>
     </svg>
+    <div class="ae-handle ae-handle-accent" data-enable="early_low_cut_enabled" data-cut="early_low_cut_cutoff" data-cut-min="15.0" data-cut-max="22000.0" data-cut-default="15.0" title="Early Low Cut Cutoff"></div>
+    <div class="ae-handle ae-handle-accent" data-enable="early_high_cut_enabled" data-cut="early_high_cut_cutoff" data-cut-min="15.0" data-cut-max="22000.0" data-cut-default="20000.0" title="Early High Cut Cutoff"></div>
   </div>
   <div class="ae-graph" data-graph="late" data-curves='[[["lowshelf", "late_low_shelf_enabled", "late_low_shelf_cutoff", "late_low_shelf_gain"], ["highshelf", "late_high_shelf_enabled", "late_high_shelf_cutoff", "late_high_shelf_gain"], ["lp6", "late_high_cut_enabled", "late_high_cut_cutoff", null]]]' data-fmin="20.0" data-fmax="20000.0" data-dbmax="12.0" data-dbmin="-36.0" data-w="220" data-h="86" style="left:1174px;top:392px;width:220px;height:86px">
     <svg viewBox="0 0 220 86">
       <line class="ae-grid" x1="51.3" y1="0" x2="51.3" y2="86"/><text class="ae-axis-x" x="51.3" y="83">100</text><line class="ae-grid" x1="124.6" y1="0" x2="124.6" y2="86"/><text class="ae-axis-x" x="124.6" y="83">1k</text><line class="ae-grid" x1="197.9" y1="0" x2="197.9" y2="86"/><text class="ae-axis-x" x="197.9" y="83">10k</text><line class="ae-grid" x1="0" y1="0.0" x2="220" y2="0.0"/><line class="ae-grid ae-grid-zero" x1="0" y1="21.5" x2="220" y2="21.5"/><text class="ae-axis-y" x="2" y="19.5">0</text><line class="ae-grid" x1="0" y1="43.0" x2="220" y2="43.0"/><line class="ae-grid" x1="0" y1="64.5" x2="220" y2="64.5"/><text class="ae-axis-y" x="2" y="62.5">-24</text><text class="ae-axis-unit ae-axis-unit-x" x="217" y="9">dB</text><text class="ae-axis-unit ae-axis-unit-x" x="217" y="83">Hz</text>
       <path class="ae-response ae-response-accent2" data-curve="0"></path>
     </svg>
+    <div class="ae-handle ae-handle-accent2" data-enable="late_low_shelf_enabled" data-cut="late_low_shelf_cutoff" data-cut-min="15.0" data-cut-max="22000.0" data-cut-default="100.0" title="Late Low Shelf Cutoff" data-gain="late_low_shelf_gain" data-gain-min="-24.0" data-gain-max="0.0" data-gain-default="-2.0"></div>
+    <div class="ae-handle ae-handle-accent2" data-enable="late_high_shelf_enabled" data-cut="late_high_shelf_cutoff" data-cut-min="15.0" data-cut-max="22000.0" data-cut-default="1500.0" title="Late high Shelf Cutoff" data-gain="late_high_shelf_gain" data-gain-min="-24.0" data-gain-max="0.0" data-gain-default="-3.0"></div>
+    <div class="ae-handle ae-handle-accent2" data-enable="late_high_cut_enabled" data-cut="late_high_cut_cutoff" data-cut-min="15.0" data-cut-max="22000.0" data-cut-default="20000.0" title="Late High Cut Cutoff"></div>
   </div>
   <div class="ae-knob" data-symbol="mix" data-min="0.0" data-max="100.0" data-log="0" style="left:1361px;top:57px;width:58px;height:58px">
     <div class="ae-knob-arc"></div>
@@ -1075,7 +1095,7 @@ var AETHER_JS = /* Aether MOD GUI behaviour.
  * The knob pointers, the drag handling and the numeric read-outs are all
  * handled by mod-ui through the mod-role attributes in aether.html.
  */
-function (event) {
+function (event, funcs) {
     var icon = event.icon;
     if (!icon) {
         return;
@@ -1088,6 +1108,10 @@ function (event) {
         store.aetherValues = {};
     }
     var values = store.aetherValues;
+    /* funcs.set_port_value is how a modgui script writes back to the host. */
+    if (funcs) {
+        store.aetherFuncs = funcs;
+    }
 
     /* ---- control painting ------------------------------------------- */
 
@@ -1221,6 +1245,149 @@ function (event) {
         });
     }
 
+    /* ---- draggable filter handles ------------------------------------ */
+
+    function num(el, name) {
+        return parseFloat(el.getAttribute(name));
+    }
+
+    function clamp(v, lo, hi) {
+        return Math.min(hi, Math.max(lo, v));
+    }
+
+    function placeHandles() {
+        icon.find('.ae-graph').each(function () {
+            var graph = this;
+            var fmin = num(graph, 'data-fmin');
+            var fmax = num(graph, 'data-fmax');
+            var dbmax = num(graph, 'data-dbmax');
+            var dbmin = num(graph, 'data-dbmin');
+            var w = num(graph, 'data-w');
+            var h = num(graph, 'data-h');
+            var span = Math.log(fmax / fmin);
+            var handles = graph.querySelectorAll('.ae-handle');
+
+            for (var i = 0; i < handles.length; i++) {
+                var el = handles[i];
+                var cut = values[el.getAttribute('data-cut')];
+                var gainSym = el.getAttribute('data-gain');
+                var db = gainSym ? (values[gainSym] || 0) : 0;
+                if (cut === undefined) {
+                    continue;
+                }
+                var x = w * Math.log(Math.max(cut, fmin) / fmin) / span;
+                var y = h * (dbmax - db) / (dbmax - dbmin);
+                el.style.left = clamp(x, 0, w).toFixed(1) + 'px';
+                el.style.top = clamp(y, 0, h).toFixed(1) + 'px';
+
+                var on = values[el.getAttribute('data-enable')] >= 0.5;
+                if (on) {
+                    el.classList.add('on');
+                } else {
+                    el.classList.remove('on');
+                }
+            }
+        });
+    }
+
+    function setPort(symbol, value) {
+        values[symbol] = value;
+        if (store.aetherFuncs && store.aetherFuncs.set_port_value) {
+            store.aetherFuncs.set_port_value(symbol, value);
+        }
+        paint(symbol, value);
+    }
+
+    function bindHandles() {
+        icon.find('.ae-graph').each(function () {
+            var graph = this;
+            var handles = graph.querySelectorAll('.ae-handle');
+            for (var i = 0; i < handles.length; i++) {
+                bindHandle(graph, handles[i]);
+            }
+        });
+    }
+
+    function bindHandle(graph, el) {
+        if (el.getAttribute('data-bound')) {
+            return;
+        }
+        el.setAttribute('data-bound', '1');
+
+        var drag = null;
+
+        el.addEventListener('pointerdown', function (ev) {
+            var cutSym = el.getAttribute('data-cut');
+            var gainSym = el.getAttribute('data-gain');
+
+            if (ev.shiftKey) {
+                /* Same as the native GUI: shift resets to the defaults. */
+                setPort(cutSym, num(el, 'data-cut-default'));
+                if (gainSym) {
+                    setPort(gainSym, num(el, 'data-gain-default'));
+                }
+                refresh();
+                ev.preventDefault();
+                return;
+            }
+
+            drag = {
+                x: ev.clientX,
+                y: ev.clientY,
+                cut: values[cutSym],
+                gain: gainSym ? values[gainSym] : 0,
+                w: num(graph, 'data-w'),
+                h: num(graph, 'data-h'),
+                span: Math.log(num(graph, 'data-fmax') / num(graph, 'data-fmin')),
+                dbSpan: num(graph, 'data-dbmax') - num(graph, 'data-dbmin')
+            };
+            el.classList.add('dragging');
+            if (el.setPointerCapture) {
+                el.setPointerCapture(ev.pointerId);
+            }
+            ev.preventDefault();
+        });
+
+        el.addEventListener('pointermove', function (ev) {
+            if (!drag) {
+                return;
+            }
+            var fine = (ev.ctrlKey || ev.metaKey) ? 0.25 : 1;
+            var cutSym = el.getAttribute('data-cut');
+            var gainSym = el.getAttribute('data-gain');
+
+            var dx = fine * (ev.clientX - drag.x) / drag.w;
+            setPort(cutSym, clamp(drag.cut * Math.exp(drag.span * dx),
+                                  num(el, 'data-cut-min'), num(el, 'data-cut-max')));
+
+            if (gainSym) {
+                var dy = fine * (drag.y - ev.clientY) / drag.h;
+                setPort(gainSym, clamp(drag.gain + dy * drag.dbSpan,
+                                       num(el, 'data-gain-min'), num(el, 'data-gain-max')));
+            }
+            refresh();
+            ev.preventDefault();
+        });
+
+        function end(ev) {
+            if (!drag) {
+                return;
+            }
+            drag = null;
+            el.classList.remove('dragging');
+            if (el.releasePointerCapture && ev.pointerId !== undefined) {
+                try { el.releasePointerCapture(ev.pointerId); } catch (e) { /* gone */ }
+            }
+        }
+        el.addEventListener('pointerup', end);
+        el.addEventListener('pointercancel', end);
+    }
+
+    function refresh() {
+        drawGraphs();
+        placeHandles();
+    }
+
     /* ---- events ------------------------------------------------------ */
 
     switch (event.type) {
@@ -1230,13 +1397,14 @@ function (event) {
                 values[ports[i].symbol] = ports[i].value;
                 paint(ports[i].symbol, ports[i].value);
             }
-            drawGraphs();
+            bindHandles();
+            refresh();
             break;
 
         case 'change':
             values[event.symbol] = event.value;
             paint(event.symbol, event.value);
-            drawGraphs();
+            refresh();
             break;
 
         default:
@@ -1272,6 +1440,21 @@ function (event) {
     }
 
     var root = $(".aether");
+
+    /* The plugin ships with every filter bypassed, which would leave this
+       page showing flat lines and no handles, so the preview engages them. */
+    var PREVIEW_STATE = {
+        early_low_cut_enabled: 1, early_low_cut_cutoff: 120,
+        early_high_cut_enabled: 1, early_high_cut_cutoff: 9000,
+        late_low_shelf_enabled: 1, late_low_shelf_cutoff: 180,
+        late_low_shelf_gain: -8,
+        late_high_shelf_enabled: 1, late_high_shelf_cutoff: 2500,
+        late_high_shelf_gain: -12,
+        late_high_cut_enabled: 1, late_high_cut_cutoff: 7000
+    };
+    Object.keys(PREVIEW_STATE).forEach(function (k) {
+        if (PORTS[k]) { PORTS[k]["default"] = PREVIEW_STATE[k]; }
+    });
 
     Object.keys(PORTS).forEach(function (sym) {
         var p = PORTS[sym], v = p["default"];
@@ -1314,7 +1497,20 @@ function (event) {
     var ports = Object.keys(PORTS).map(function (s) {
         return {symbol: s, value: PORTS[s]["default"]};
     });
-    AETHER_JS({type: "start", ports: ports, icon: icon});
+    var funcs = {
+        set_port_value: function (symbol, value) {
+            var p = PORTS[symbol];
+            if (!p) { return; }
+            var val = root.querySelector('[mod-role="input-control-value"]'
+                + '[mod-port-symbol="' + symbol + '"]');
+            if (val) { val.textContent = fmt(p, value); }
+            var ctl = root.querySelector('[mod-role="input-control-port"]'
+                + '[mod-port-symbol="' + symbol + '"]');
+            if (ctl && ctl.classList.contains('ae-knob-dial')) { setRotation(ctl, p, value); }
+        }
+    };
+
+    AETHER_JS({type: "start", ports: ports, icon: icon, data: {}}, funcs);
 })();
 </script>
 </body>
