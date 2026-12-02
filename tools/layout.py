@@ -25,6 +25,7 @@ COL = {
     "knob_face": "#2b313b",
     "knob_edge": "#434a57",
     "pointer":   "#dfe5ef",
+    "seed":      "#ffd84a",
 }
 
 # ------------------------------------------------------------------ frame --
@@ -53,10 +54,10 @@ CONTROLS = [
     dict(sym="mix",                       kind="knob",   cx=1390, cy=86,  size=58, label="MIX"),
 
     # --- seed row ---------------------------------------------------------
-    dict(sym="tap_seed",                  kind="number", x=92,   y=164, w=92, h=26, label="TAPS"),
-    dict(sym="early_diffusion_seed",      kind="number", x=192,  y=164, w=92, h=26, label="EARLY DIFF"),
-    dict(sym="delay_seed",                kind="number", x=292,  y=164, w=92, h=26, label="DELAY"),
-    dict(sym="late_diffusion_seed",       kind="number", x=392,  y=164, w=92, h=26, label="LATE DIFF"),
+    dict(sym="tap_seed",                  kind="number", x=92,   y=164, w=92, h=26, label="TAPS", cls="seed"),
+    dict(sym="early_diffusion_seed",      kind="number", x=192,  y=164, w=92, h=26, label="EARLY DIFF", cls="seed"),
+    dict(sym="delay_seed",                kind="number", x=292,  y=164, w=92, h=26, label="DELAY", cls="seed"),
+    dict(sym="late_diffusion_seed",       kind="number", x=392,  y=164, w=92, h=26, label="LATE DIFF", cls="seed"),
     dict(sym="interpolate",               kind="toggle", x=500,  y=164, w=112, h=26, label="INTERPOLATE"),
 
     # --- dry --------------------------------------------------------------

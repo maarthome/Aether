@@ -32,6 +32,67 @@
 	lv2:symbol "output";
 	pg:source <http://github.com/Dougal-s/Aether#input>.
 
+# Control port groups. Hosts that lay a plugin out page by page -- the
+# Zynthian's four-knob pages above all -- use these for the page names and
+# the order controls appear in.
+
+<http://github.com/Dougal-s/Aether#group_mix>
+	a pg:Group;
+	lv2:name "Mix";
+	lv2:symbol "mix";
+		pg:group <http://github.com/Dougal-s/Aether#group_mix>;
+	lv2:index 0 .
+
+<http://github.com/Dougal-s/Aether#group_predelay>
+	a pg:Group;
+	lv2:name "Predelay";
+	lv2:symbol "predelay";
+		pg:group <http://github.com/Dougal-s/Aether#group_predelay>;
+	lv2:index 1 .
+
+<http://github.com/Dougal-s/Aether#group_early_taps>
+	a pg:Group;
+	lv2:name "Early Taps";
+	lv2:symbol "early_taps";
+		pg:group <http://github.com/Dougal-s/Aether#group_early_taps>;
+	lv2:index 2 .
+
+<http://github.com/Dougal-s/Aether#group_early_filters>
+	a pg:Group;
+	lv2:name "Early Filters";
+	lv2:symbol "early_filters";
+	lv2:index 3 .
+
+<http://github.com/Dougal-s/Aether#group_early_diffusion>
+	a pg:Group;
+	lv2:name "Early Diffusion";
+	lv2:symbol "early_diffusion";
+	lv2:index 4 .
+
+<http://github.com/Dougal-s/Aether#group_late_delay>
+	a pg:Group;
+	lv2:name "Late Delay";
+	lv2:symbol "late_delay";
+	lv2:index 5 .
+
+<http://github.com/Dougal-s/Aether#group_late_diffusion>
+	a pg:Group;
+	lv2:name "Late Diffusion";
+	lv2:symbol "late_diffusion";
+	lv2:index 6 .
+
+<http://github.com/Dougal-s/Aether#group_late_filters>
+	a pg:Group;
+	lv2:name "Late Filters";
+	lv2:symbol "late_filters";
+	lv2:index 7 .
+
+<http://github.com/Dougal-s/Aether#group_seeds>
+	a pg:Group;
+	lv2:name "Seeds";
+	lv2:symbol "seeds";
+	lv2:index 8 .
+
 <http://github.com/Dougal-s/Aether>
 	a lv2:Plugin, lv2:ReverbPlugin;
 	doap:name "Aether";
@@ -112,6 +173,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 7;
 		lv2:symbol "dry_level";
+		pg:group <http://github.com/Dougal-s/Aether#group_mix>;
 		lv2:name "Dry Level";
 		rdfs:comment "Level of the dry signal mixed into the output";
 		lv2:default 80.0;
@@ -122,6 +184,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 8;
 		lv2:symbol "predelay_level";
+		pg:group <http://github.com/Dougal-s/Aether#group_predelay>;
 		lv2:name "Predelay Level";
 		rdfs:comment "Level of the predelayed signal mixed into the output";
 		lv2:default 20.0;
@@ -132,6 +195,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 9;
 		lv2:symbol "early_level";
+		pg:group <http://github.com/Dougal-s/Aether#group_mix>;
 		lv2:name "Early Level";
 		rdfs:comment "Level of the early reflections signal mixed into the output";
 		lv2:default 10.0;
@@ -142,6 +206,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 10;
 		lv2:symbol "late_level";
+		pg:group <http://github.com/Dougal-s/Aether#group_mix>;
 		lv2:name "Late Level";
 		rdfs:comment "Level of the late reverberations signal mixed into the output";
 		lv2:default 20.0;
@@ -155,6 +220,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 11;
 		lv2:symbol "interpolate";
+		pg:group <http://github.com/Dougal-s/Aether#group_predelay>;
 		lv2:name "Interpolate";
 		rdfs:comment "Enables or disables linear interpolation in the late diffusion block";
 		lv2:portProperty lv2:toggled;
@@ -165,6 +231,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 12;
 		lv2:symbol "width";
+		pg:group <http://github.com/Dougal-s/Aether#group_predelay>;
 		lv2:name "Width";
 		rdfs:comment "Stereo width of the input";
 		lv2:default 100.0;
@@ -188,6 +255,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 14;
 		lv2:symbol "early_low_cut_enabled";
+		pg:group <http://github.com/Dougal-s/Aether#group_early_filters>;
 		lv2:name "Early Low Cut Enabled";
 		rdfs:comment "Enables/Disables the low cut filter applied before the signal enters the reverberation unit";
 		lv2:portProperty lv2:toggled;
@@ -198,6 +266,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 15;
 		lv2:symbol "early_low_cut_cutoff";
+		pg:group <http://github.com/Dougal-s/Aether#group_early_filters>;
 		lv2:name "Early Low Cut Cutoff";
 		rdfs:comment "The cutoff frequency of the low cut filter applied before the signal enters the reverberation unit";
 		lv2:portProperty props:logarithmic;
@@ -209,6 +278,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 16;
 		lv2:symbol "early_high_cut_enabled";
+		pg:group <http://github.com/Dougal-s/Aether#group_early_filters>;
 		lv2:name "Early High Cut Enabled";
 		rdfs:comment "Enables/Disables the high cut filter applied before the signal enters the reverberation unit";
 		lv2:portProperty lv2:toggled;
@@ -219,6 +289,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 17;
 		lv2:symbol "early_high_cut_cutoff";
+		pg:group <http://github.com/Dougal-s/Aether#group_early_filters>;
 		lv2:name "Early High Cut Cutoff";
 		rdfs:comment "The cutoff frequency of the high cut filter applied before the signal enters the reverberation unit";
 		lv2:portProperty props:logarithmic;
@@ -240,6 +311,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 19;
 		lv2:symbol "early_tap_length";
+		pg:group <http://github.com/Dougal-s/Aether#group_early_taps>;
 		lv2:name "Early Delay Length";
 		rdfs:comment "The length of the early reflections multitap delay";
 		lv2:default 200.0;
@@ -250,6 +322,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 20;
 		lv2:symbol "early_tap_mix";
+		pg:group <http://github.com/Dougal-s/Aether#group_early_taps>;
 		lv2:name "Early Tap Mix";
 		rdfs:comment "Dry/wet ratio of the multitap delay";
 		lv2:default 100.0;
@@ -260,6 +333,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 21;
 		lv2:symbol "early_tap_decay";
+		pg:group <http://github.com/Dougal-s/Aether#group_early_taps>;
 		lv2:name "Early Tap Decay";
 		rdfs:comment "The curvature of the early reflections impulse response";
 		lv2:default 0.5;
@@ -270,6 +344,7 @@
 		lv2:index 22;
 		lv2:portProperty props:causesArtifacts;
 		lv2:symbol "early_diffusion_stages";
+		pg:group <http://github.com/Dougal-s/Aether#group_early_diffusion>;
 		lv2:name "Early Diffusion Stages";
 		rdfs:comment "The number of series allpass filters in the early reflections diffusion block";
 		lv2:portProperty lv2:integer;
@@ -280,6 +355,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 23;
 		lv2:symbol "early_diffusion_delay";
+		pg:group <http://github.com/Dougal-s/Aether#group_early_diffusion>;
 		lv2:name "Early Diffusion Delay";
 		rdfs:comment "The delay in the early reflections diffusion block";
 		lv2:default 20;
@@ -290,6 +366,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 24;
 		lv2:symbol "early_diffusion_mod_depth";
+		pg:group <http://github.com/Dougal-s/Aether#group_early_diffusion>;
 		lv2:name "Early Diffusion Mod Depth";
 		rdfs:comment "The modulation depth of the early reflections diffusion block delay";
 		lv2:default 0.0;
@@ -304,6 +381,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 25;
 		lv2:symbol "early_diffusion_mod_rate";
+		pg:group <http://github.com/Dougal-s/Aether#group_early_diffusion>;
 		lv2:name "Early Diffusion Mod Rate";
 		rdfs:comment "The modulation rate of the early reflections diffusion block delay";
 		lv2:default 1;
@@ -318,6 +396,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 26;
 		lv2:symbol "early_diffusion_feedback";
+		pg:group <http://github.com/Dougal-s/Aether#group_early_diffusion>;
 		lv2:name "Early Diffusion Feedback";
 		rdfs:comment "The feedback in the early reflections diffusion block";
 		lv2:default 0.7;
@@ -330,6 +409,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 27;
 		lv2:symbol "late_order";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_delay>;
 		lv2:name "Late Order";
 		rdfs:comment "Controls the signal path in the late reverberation unit";
 		lv2:portProperty lv2:integer, lv2:enumeration;
@@ -343,6 +423,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 28;
 		lv2:symbol "late_delay_lines";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_delay>;
 		lv2:name "Late Delay Lines";
 		rdfs:comment "The number of delay lines in the late reverberation unit";
 		lv2:portProperty lv2:integer;
@@ -353,6 +434,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 29;
 		lv2:symbol "late_Delay";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_delay>;
 		lv2:name "Late Delay";
 		rdfs:comment "The delay time in the late reverberation delay lines";
 		lv2:default 100.0;
@@ -363,6 +445,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 30;
 		lv2:symbol "late_delay_mod_depth";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_delay>;
 		lv2:name "Late Delay Mod Depth";
 		rdfs:comment "The modulation depth of the line delay";
 		lv2:default 0.2;
@@ -377,6 +460,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 31;
 		lv2:symbol "late_delay_mod_rate";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_delay>;
 		lv2:name "Late Line Mod Rate";
 		rdfs:comment "The modulation rate of the line delay";
 		lv2:default 0.2;
@@ -391,6 +475,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 32;
 		lv2:symbol "late_delay_line_feedback";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_delay>;
 		lv2:name "Late Delay Line Feedback";
 		rdfs:comment "The delay line feedback";
 		lv2:default 0.7;
@@ -402,6 +487,7 @@
 		lv2:index 33;
 		lv2:portProperty props:causesArtifacts;
 		lv2:symbol "late_diffusion_stages";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_diffusion>;
 		lv2:name "Late Diffusion Stages";
 		rdfs:comment "The number of series allpass filters in the late diffusion block";
 		lv2:portProperty lv2:integer;
@@ -412,6 +498,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 34;
 		lv2:symbol "late_diffusion_delay";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_diffusion>;
 		lv2:name "Late Diffusion Delay";
 		rdfs:comment "The delay in the late diffusion block";
 		lv2:default 50;
@@ -422,6 +509,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 35;
 		lv2:symbol "late_diffusion_mod_depth";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_diffusion>;
 		lv2:name "Late Diffusion Mod Depth";
 		rdfs:comment "The modulation depth of the late diffusion block delay";
 		lv2:default 0.2;
@@ -436,6 +524,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 36;
 		lv2:symbol "late_diffusion_mod_rate";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_diffusion>;
 		lv2:name "Late Diffusion Mod Rate";
 		rdfs:comment "The modulation rate of the late diffusion block delay";
 		lv2:default 0.5;
@@ -450,6 +539,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 37;
 		lv2:symbol "late_diffusion_feedback";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_diffusion>;
 		lv2:name "Late Diffusion Feedback";
 		rdfs:comment "The feedback in the late diffusion block";
 		lv2:default 0.7;
@@ -460,6 +550,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 38;
 		lv2:symbol "late_low_shelf_enabled";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_filters>;
 		lv2:name "Late Low Shelf Enabled";
 		rdfs:comment "Enables/Disables the late reverberations low shelf filter";
 		lv2:portProperty lv2:toggled;
@@ -470,6 +561,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 39;
 		lv2:symbol "late_low_shelf_cutoff";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_filters>;
 		lv2:name "Late Low Shelf Cutoff";
 		rdfs:comment "The cutoff frequency of the late reverberations low shelf filter";
 		lv2:portProperty props:logarithmic;
@@ -481,6 +573,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 40;
 		lv2:symbol "late_low_shelf_gain";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_filters>;
 		lv2:name "Late Low Shelf Gain";
 		rdfs:comment "The gain of the late reverberations low shelf filter";
 		lv2:default -2.0;
@@ -491,6 +584,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 41;
 		lv2:symbol "late_high_shelf_enabled";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_filters>;
 		lv2:name "Late high Shelf Enabled";
 		rdfs:comment "Enables/Disables the late reverberations high shelf filter";
 		lv2:portProperty lv2:toggled;
@@ -501,6 +595,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 42;
 		lv2:symbol "late_high_shelf_cutoff";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_filters>;
 		lv2:name "Late high Shelf Cutoff";
 		rdfs:comment "The cutoff frequency of the late reverberations high shelf filter";
 		lv2:portProperty props:logarithmic;
@@ -512,6 +607,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 43;
 		lv2:symbol "late_high_shelf_gain";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_filters>;
 		lv2:name "Late high Shelf Gain";
 		rdfs:comment "The gain of the late reverberations high shelf filter";
 		lv2:default -3.0;
@@ -522,6 +618,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 44;
 		lv2:symbol "late_high_cut_enabled";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_filters>;
 		lv2:name "Late High Cut Enabled";
 		rdfs:comment "Enables/Disables the late reverberations high cut filter";
 		lv2:portProperty lv2:toggled;
@@ -532,6 +629,7 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 45;
 		lv2:symbol "late_high_cut_cutoff";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_filters>;
 		lv2:name "Late High Cut Cutoff";
 		rdfs:comment "The cutoff frequency of the late reverberations high cut filter";
 		lv2:portProperty props:logarithmic;
@@ -545,7 +643,8 @@
 		a lv2:InputPort, lv2:ControlPort;
 		lv2:index 46;
 		lv2:symbol "seed_crossmix";
-		lv2:name "Seed Crossmix";
+		pg:group <http://github.com/Dougal-s/Aether#group_seeds>;
+		lv2:name "Crossmix";
 		rdfs:comment "How much random values for the left and right channels are mixed";
 		lv2:default 80.0;
 		lv2:minimum 0.0;
@@ -556,7 +655,8 @@
 		lv2:index 47;
 		lv2:portProperty props:causesArtifacts;
 		lv2:symbol "tap_seed";
-		lv2:name "Tap Seed";
+		pg:group <http://github.com/Dougal-s/Aether#group_seeds>;
+		lv2:name "Taps";
 		rdfs:comment "The seed used by the early reflections multitap delay";
 		lv2:portProperty lv2:integer;
 		lv2:default 1;
@@ -567,7 +667,8 @@
 		lv2:index 48;
 		lv2:portProperty props:causesArtifacts;
 		lv2:symbol "early_diffusion_seed";
-		lv2:name "Early Diffusion Seed";
+		pg:group <http://github.com/Dougal-s/Aether#group_seeds>;
+		lv2:name "Early Diff";
 		rdfs:comment "The seed used by the early reflections diffusion block";
 		lv2:portProperty lv2:integer;
 		lv2:default 1;
@@ -578,7 +679,8 @@
 		lv2:index 49;
 		lv2:portProperty props:causesArtifacts;
 		lv2:symbol "delay_seed";
-		lv2:name "Delay Seed";
+		pg:group <http://github.com/Dougal-s/Aether#group_seeds>;
+		lv2:name "Delay";
 		rdfs:comment "The seed used by the late reverberations modulated delay line";
 		lv2:portProperty lv2:integer;
 		lv2:default 1;
@@ -589,7 +691,8 @@
 		lv2:index 50;
 		lv2:portProperty props:causesArtifacts;
 		lv2:symbol "late_diffusion_seed";
-		lv2:name "Late Diffusion Seed";
+		pg:group <http://github.com/Dougal-s/Aether#group_seeds>;
+		lv2:name "Late Diff";
 		rdfs:comment "The seed used by the late reverberations diffusion block";
 		lv2:portProperty lv2:integer;
 		lv2:default 1;
@@ -602,6 +705,7 @@
 		lv2:index 51;
 		lv2:portProperty lv2:connectionOptional;
 		lv2:symbol "early_diffusion_drive";
+		pg:group <http://github.com/Dougal-s/Aether#group_early_diffusion>;
 		lv2:name "Early Diffusion Saturation Drive";
 		rdfs:comment "Intensity of the saturation in the early diffusion allpass filter feedback loops";
 		lv2:default -12.0;
@@ -617,6 +721,7 @@
 		lv2:index 52;
 		lv2:portProperty lv2:connectionOptional;
 		lv2:symbol "late_diffusion_drive";
+		pg:group <http://github.com/Dougal-s/Aether#group_late_diffusion>;
 		lv2:name "Late Diffusion Saturation Drive";
 		rdfs:comment "Intensity of the saturation in the early diffusion allpass filter feedback loops";
 		lv2:default -12.0;

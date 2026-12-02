@@ -148,6 +148,34 @@ modulated delay lines glide instead of stepping between samples. On costs a
 little CPU and is what you want when the modulation is audible; off is
 cheaper.
 
+### CPU cost
+
+Aether is a Cloudseed-style tank, and its cost tracks the structure rather
+than the room size:
+
+| Parameter | Effect on CPU |
+| --------- | ------------- |
+| `LINES` (late delay lines, 1–12, default 3) | The biggest lever. Each line is a delay plus its own diffusion chain, so cost scales roughly with the count |
+| `STAGES` (diffusion, 0–8, on both early and late) | Multiplies against the line count — 12 lines × 8 stages is 32× the work of 3 × 8 off |
+| `INTERPOLATE` | Fractional-delay reads in every diffuser stage; cheaper off |
+| `TAPS` (1–50) | One read per tap, early reflections only |
+
+The large presets here are deliberately heavy — Nebula and Event Horizon run
+12 delay lines against the default 3 — so 40% of a core on a Pi is expected
+from those and not from Aether at rest. Dropping `LINES` is the first thing
+to try; the difference between 12 and 6 is far more audible on the CPU meter
+than in the tail.
+
+`build-lv2-pi.sh` also passes `-mcpu=native` now. Upstream sets `-msse3` on
+x86 but nothing at all on aarch64, so the DSP was being built for the generic
+armv8-a baseline instead of the Pi's own core. It is dropped automatically if
+the compiler rejects it:
+
+```bash
+JOBS=4 CPU_TUNE= ./build-lv2-pi.sh              # no CPU tuning
+JOBS=4 CPU_TUNE=-mcpu=cortex-a76 ./build-lv2-pi.sh   # explicit, for cross-builds
+```
+
 ### Adjusting them
 
 The seeds are ordinary control ports, so everything that touches a parameter

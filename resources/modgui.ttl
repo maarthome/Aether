@@ -220,27 +220,27 @@
 		[
 			lv2:index 40 ;
 			lv2:symbol "seed_crossmix" ;
-			lv2:name "Seed Crossmix" ;
+			lv2:name "Crossmix" ;
 		] ,
 		[
 			lv2:index 41 ;
 			lv2:symbol "tap_seed" ;
-			lv2:name "Tap Seed" ;
+			lv2:name "Taps" ;
 		] ,
 		[
 			lv2:index 42 ;
 			lv2:symbol "early_diffusion_seed" ;
-			lv2:name "Early Diffusion Seed" ;
+			lv2:name "Early Diff" ;
 		] ,
 		[
 			lv2:index 43 ;
 			lv2:symbol "delay_seed" ;
-			lv2:name "Delay Seed" ;
+			lv2:name "Delay" ;
 		] ,
 		[
 			lv2:index 44 ;
 			lv2:symbol "late_diffusion_seed" ;
-			lv2:name "Late Diffusion Seed" ;
+			lv2:name "Late Diff" ;
 		] ,
 		[
 			lv2:index 45 ;

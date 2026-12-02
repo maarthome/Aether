@@ -53,6 +53,10 @@ BUILD_MODGUI="${BUILD_MODGUI:-ON}"
 # opens a window -- on the dev Pi and on the Zynthian's VNC display alike. On
 # by default here because this script only ever targets Raspberry Pis.
 GUI_GL31="${GUI_GL31:-ON}"
+# Upstream passes -msse3 on x86 but nothing at all on aarch64, so the DSP is
+# built for the generic armv8-a baseline rather than this Pi's core. Dropped
+# automatically if the compiler rejects it; set CPU_TUNE= to skip.
+CPU_TUNE="${CPU_TUNE--mcpu=native}"
 PREFIX="${PREFIX:-}"
 
 PISTOMP_HOST="${PISTOMP_HOST:-pistomp@pistomp.local}"
@@ -114,6 +118,16 @@ if [ "$BUILD_GUI" = "ON" ] && [ -n "$missing" ]; then
 	exit 1
 fi
 
+if [ -n "$CPU_TUNE" ]; then
+	if echo 'int main(){return 0;}' | \
+		${CXX:-c++} $CPU_TUNE -x c++ - -o /dev/null >/dev/null 2>&1; then
+		echo "==> CPU tuning: $CPU_TUNE"
+	else
+		echo "==> compiler rejected '$CPU_TUNE'; building without CPU tuning" >&2
+		CPU_TUNE=""
+	fi
+fi
+
 if [ "$do_pistomp" = 1 ] || [ "$do_zynthian" = 1 ]; then
 	command -v rsync >/dev/null || {
 		echo "rsync is needed to deploy; sudo apt install rsync" >&2
@@ -138,6 +152,8 @@ build_bundle() {
 		-DBUILD_GUI="$gui" \
 		-DBUILD_MODGUI="$BUILD_MODGUI" \
 		-DGUI_GL31="$GUI_GL31" \
+		-DCMAKE_C_FLAGS="$CPU_TUNE" \
+		-DCMAKE_CXX_FLAGS="$CPU_TUNE" \
 		${cmake_args[@]+"${cmake_args[@]}"} >&2
 
 	cmake --build "$dir" -j "$JOBS" >&2
