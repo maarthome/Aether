@@ -168,8 +168,22 @@ than in the tail.
 
 `build-lv2-pi.sh` also passes `-mcpu=native` now. Upstream sets `-msse3` on
 x86 but nothing at all on aarch64, so the DSP was being built for the generic
-armv8-a baseline instead of the Pi's own core. It is dropped automatically if
-the compiler rejects it:
+armv8-a baseline instead of the Pi's own core.
+
+On aarch64 `-mcpu=` sets the instruction set *and* the scheduling, so on a
+Pi 5 this builds for Cortex-A76 and ARMv8.2-A rather than baseline ARMv8-A —
+it can emit instructions the baseline does not have. The build prints what
+`native` resolved to:
+
+```
+==> CPU tuning: -mcpu=native  -mcpu=cortex-a76
+```
+
+That makes the binary specific to the core it was built on. Everything here
+is a Pi 5, so a bundle built on the dev Pi runs on the pi-Stomp and the
+Zynthian unchanged — but a Pi 4 (Cortex-A72) would fault on it. Build on the
+oldest target, or name the core explicitly, if that ever stops being true.
+It is dropped automatically if the compiler rejects it:
 
 ```bash
 JOBS=4 CPU_TUNE= ./build-lv2-pi.sh              # no CPU tuning

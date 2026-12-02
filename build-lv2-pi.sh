@@ -121,7 +121,11 @@ fi
 if [ -n "$CPU_TUNE" ]; then
 	if echo 'int main(){return 0;}' | \
 		${CXX:-c++} $CPU_TUNE -x c++ - -o /dev/null >/dev/null 2>&1; then
-		echo "==> CPU tuning: $CPU_TUNE"
+		# -mcpu= sets the instruction set as well as the scheduling, so show
+		# what "native" actually resolved to rather than leaving it implicit.
+		resolved="$(${CXX:-c++} $CPU_TUNE -Q --help=target 2>/dev/null \
+			| awk '/^[[:space:]]+-m(cpu|arch)=/ && NF > 1 { printf "%s%s ", $1, $2 }')"
+		echo "==> CPU tuning: $CPU_TUNE  ${resolved:-(resolved target unavailable)}"
 	else
 		echo "==> compiler rejected '$CPU_TUNE'; building without CPU tuning" >&2
 		CPU_TUNE=""
