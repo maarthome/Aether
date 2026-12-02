@@ -87,7 +87,7 @@ labelled Hz ticks) and **dB on the vertical axis**:
 | Graph | Horizontal | Vertical |
 | ----- | ---------- | -------- |
 | Native GUI spectrum analyser | 15 Hz – 22 kHz, log | 0 to −60 dB |
-| Native GUI early/late filter curves | 15 Hz – 22 kHz, log | +7 to −24 dB |
+| Native GUI early/late filter curves | 10 Hz – 32 kHz, log (the shader overscans the 15 Hz – 22 kHz range) | +7 to −24 dB |
 | MOD GUI response plots | 20 Hz – 20 kHz, log | +12 to −36 dB |
 
 Control read-outs already carry their units (Hz, ms, dB, %). The four dials

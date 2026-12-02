@@ -39,6 +39,115 @@
 
 namespace {
 
+	// Frequency/dB axes drawn over a plot.
+	//
+	// Positions come from the same mappings the plots themselves use:
+	// Spectrum::calculate_layout_impl maps log(f/15)/log(22000/15) across the
+	// full width with 0..-60 dB top to bottom, while the EQ shader works in
+	// an overscanned space (position.x*1.106667-0.053333) with 0 dB at
+	// 76.667% of the height and 24 dB spanning the rest.
+	namespace axes {
+		constexpr float freq_lower = 15.f;
+		constexpr float freq_upper = 22000.f;
+
+		inline float freq_frac(float f) {
+			return std::log(f/freq_lower) / std::log(freq_upper/freq_lower);
+		}
+
+		inline std::string pct(float frac) {
+			return strconv::to_str(100.f*frac) + "%";
+		}
+
+		struct Tick { float freq; const char* label; };
+
+		inline constexpr Tick wide_ticks[] = {
+			{20, "20"}, {50, "50"}, {100, "100"}, {200, "200"}, {500, "500"},
+			{1000, "1k"}, {2000, "2k"}, {5000, "5k"}, {10000, "10k"}
+		};
+		inline constexpr Tick narrow_ticks[] = {
+			{100, "100"}, {1000, "1k"}, {10000, "10k"}
+		};
+	}
+
+	// Draws the gridlines and labels over a plot. freq_to_frac/db_to_frac turn
+	// a frequency or a level into a fraction of the group's width/height.
+	template <class Ticks, class FreqMap, class DbMap>
+	static void add_axes(
+		Aether::Group* plot,
+		const Ticks& ticks,
+		const std::vector<float>& db_ticks,
+		FreqMap freq_to_frac,
+		DbMap db_to_frac,
+		const std::string& font_size
+	) {
+		using namespace Aether;
+
+		for (const auto& t : ticks) {
+			const float frac = freq_to_frac(t.freq);
+			if (frac <= 0.01f || frac >= 0.99f)
+				continue;
+			plot->add_child<Rect>({
+				.visible = true, .inert = true,
+				.style = {
+					{"x", axes::pct(frac)}, {"width", "1sp"},
+					{"y", "0"}, {"height", "100%"}, {"fill", "#ffffff12"}
+				}
+			});
+			plot->add_child<Text>({
+				.visible = true, .inert = true,
+				.style = {
+					{"x", axes::pct(frac)}, {"y", "94%"},
+					{"font-family", "Roboto-Light"}, {"font-size", font_size},
+					{"text-align", "center"}, {"vertical-align", "middle"},
+					{"fill", "#c1c1c180"}, {"text", t.label}
+				}
+			});
+		}
+
+		for (float db : db_ticks) {
+			const float frac = db_to_frac(db);
+			if (frac <= 0.01f || frac >= 0.99f)
+				continue;
+			plot->add_child<Rect>({
+				.visible = true, .inert = true,
+				.style = {
+					{"x", "0"}, {"width", "100%"},
+					{"y", axes::pct(frac)}, {"height", "1sp"}, {"fill", "#ffffff12"}
+				}
+			});
+			plot->add_child<Text>({
+				.visible = true, .inert = true,
+				.style = {
+					{"x", "3sp"}, {"y", axes::pct(frac)},
+					{"font-family", "Roboto-Light"}, {"font-size", font_size},
+					{"text-align", "left"}, {"vertical-align", "middle"},
+					{"fill", "#c1c1c180"},
+					{"text", strconv::to_str(static_cast<int>(db))}
+				}
+			});
+		}
+
+		// Units, so the numbers above are unambiguous.
+		plot->add_child<Text>({
+			.visible = true, .inert = true,
+			.style = {
+				{"x", "98%"}, {"y", "7%"},
+				{"font-family", "Roboto-Light"}, {"font-size", font_size},
+				{"text-align", "right"}, {"vertical-align", "middle"},
+				{"fill", "#c1c1c180"}, {"text", "dB"}
+			}
+		});
+		plot->add_child<Text>({
+			.visible = true, .inert = true,
+			.style = {
+				{"x", "98%"}, {"y", "94%"},
+				{"font-family", "Roboto-Light"}, {"font-size", font_size},
+				{"text-align", "right"}, {"vertical-align", "middle"},
+				{"fill", "#c1c1c180"}, {"text", "Hz"}
+			}
+		});
+	}
+
 	float gain_to_dB(float gain) noexcept {
 		return 20*std::log10(gain);
 	}
@@ -431,6 +540,13 @@ namespace Aether {
 					{"channel", "1"}
 				}
 			});
+
+			// Frequency across, level up: the analyser spans 15 Hz - 22 kHz
+			// logarithmically and 0 to -60 dB.
+			add_axes(spec, axes::wide_ticks, {-12.f, -24.f, -36.f, -48.f},
+				[](float f) { return axes::freq_frac(f); },
+				[](float db) { return -db/60.f; },
+				"13sp");
 		}
 
 		{
@@ -2299,6 +2415,23 @@ namespace Aether {
 				.frag_shader_code = frag_shader_code,
 				.uniform_infos = uniform_infos
 			});
+
+			// Same axes over the response plot. The shader overscans x by
+			// 1.106667 either side and puts 0 dB at 76.667% of the height,
+			// with 24 dB below it, so the ticks follow that rather than the
+			// analyser's mapping. The group is 130sp tall but only the top
+			// 105sp is the plot.
+			auto eq_plot = eq->add_child<Group>({
+				.visible = true, .inert = true,
+				.style = {
+					{"x", "0"}, {"y", "0"},
+					{"width", "150sp"}, {"height", "105sp"}
+				}
+			});
+			add_axes(eq_plot, axes::narrow_ticks, {0.f, -12.f},
+				[](float f) { return (axes::freq_frac(f) + 0.0533333f)/1.1066667f; },
+				[](float db) { return 1.f - 0.766667f*(1.f + db/24.f); },
+				"11sp");
 		}
 
 		constexpr float margin = 10.f;
