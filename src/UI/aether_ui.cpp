@@ -375,7 +375,11 @@ namespace Aether {
 	{
 		setEventHandler(*this);
 		setWindowTitle("Aether");
-		setFrame({0, 0, 1230, 700});
+		// Design size; the layout is proportional, so scaling this shrinks
+		// the whole panel rather than showing less of it.
+		constexpr double design_w = 1230.0, design_h = 700.0;
+		const double scale = UI::window_scale_from_env();
+		setFrame({0, 0, design_w*scale, design_h*scale});
 		setMinSize(615, 350);
 		setAspectRatio(1, 1, 8, 3);
 
@@ -2717,6 +2721,29 @@ namespace Aether {
 
 		return std::chrono::duration_cast<std::chrono::steady_clock::duration>(
 			std::chrono::duration<double>(1.0/fps));
+	}
+
+	double UI::window_scale_from_env() noexcept {
+		// A Pi build opens smaller: it is usually being watched over VNC,
+		// which re-encodes every pixel of every frame on the same CPU the
+		// reverb runs on.
+#ifdef AETHER_GL31
+		constexpr double default_scale = 0.75;
+#else
+		constexpr double default_scale = 1.0;
+#endif
+		double scale = default_scale;
+
+		if (const char* env = std::getenv("AETHER_UI_SCALE")) {
+			char* end = nullptr;
+			const double parsed = std::strtod(env, &end);
+			// 0.5 is the plugin's own minimum size; past 2 the window stops
+			// fitting on anything it is likely to be shown on.
+			if (end != env && parsed >= 0.5 && parsed <= 2.0)
+				scale = parsed;
+		}
+
+		return scale;
 	}
 
 	int UI::update_display() noexcept {

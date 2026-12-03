@@ -456,6 +456,29 @@ itself from a template. `AETHER_UI_FPS=0` removes the cap entirely.
 Event handling is not rate limited, so the window stays responsive to the
 mouse whatever the frame rate.
 
+#### Window size
+
+The other half of the same cost. Both the GL fill and the VNC encoding behind
+it scale with the pixel count, so the window's size matters as much as its
+frame rate: 1230x700 is 861k pixels, three quarters of that is 484k, and half
+is 215k — a quarter of the work.
+
+The layout is proportional, so a smaller window is the same panel at a
+smaller size, not a cropped one. A Pi build opens at 0.75; `AETHER_UI_SCALE`
+overrides, between 0.5 (the plugin's minimum size) and 2.0:
+
+```bash
+DISPLAY=:1 AETHER_UI_SCALE=0.5 AETHER_UI_FPS=10 jalv.gtk3 http://github.com/Dougal-s/Aether
+```
+
+You do not have to rebuild to try this: the window is resizable down to
+615x350 with its aspect ratio locked, so dragging its corner in the VNC
+viewer has the same effect immediately. Do that first to find a size you can
+live with, then make it the default.
+
+Lowering the VNC display's own resolution cuts the encoding side too, and
+applies to everything on that display rather than just this plugin.
+
 Why the frame rate is the lever worth pulling: every frame re-runs
 `UITree::calculate_layout()` over the whole tree, re-parsing the style
 strings, then repaints the window, and VNC then re-encodes the result. All

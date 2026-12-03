@@ -104,6 +104,15 @@ namespace Aether {
 
 		static std::chrono::steady_clock::duration frame_interval_from_env() noexcept;
 
+		/*
+			Opening size as a fraction of the design size (1230x700). Both the
+			GL fill and the VNC encoding behind it scale with the pixel count,
+			so three quarters costs a little over half as much to draw. The
+			layout is proportional, so this shrinks the panel rather than
+			cropping it. AETHER_UI_SCALE overrides.
+		*/
+		static double window_scale_from_env() noexcept;
+
 		View* create_view(const CreateInfo& createInfo);
 
 		/*
