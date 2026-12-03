@@ -1,3 +1,4 @@
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 
@@ -90,6 +91,18 @@ namespace Aether {
 
 		class View;
 		View* m_view;
+
+		/*
+			The host calls update_display() at its own rate -- jalv uses 60 Hz
+			-- and this window repaints in full each time, which is most of
+			what the GUI costs on a Pi and more again over VNC, where every
+			frame is re-encoded. Redraws are capped instead; AETHER_UI_FPS
+			overrides the default, and 0 removes the cap.
+		*/
+		std::chrono::steady_clock::duration m_frame_interval;
+		std::chrono::steady_clock::time_point m_last_draw;
+
+		static std::chrono::steady_clock::duration frame_interval_from_env() noexcept;
 
 		View* create_view(const CreateInfo& createInfo);
 

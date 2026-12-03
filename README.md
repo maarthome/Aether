@@ -397,6 +397,49 @@ Then in Soundshed's Plugin Host, choose:
 Picking the folder itself is rejected, and so is `aether_dsp.so` on its own —
 it has to be the manifest. The script prints the path after a local install.
 
+#### Turning the native GUI off on the Zynthian
+
+The GUI is the expensive part of running Aether on a Pi, by a wide margin:
+rendering the window and then re-encoding every frame for VNC costs far more
+than the reverb. Measured on a Zynthian, the engine sits around 3% of a core
+headless and around 35% with the X11 GUI showing.
+
+Zynthian decides which to launch from one field — the engine's `UI` entry in
+`/zynthian/config/engine_config.json`, which it fills by looking for `X11UI`
+in the plugin's TTL when it scans. Clearing that field runs Aether headless
+while every other plugin keeps its GUI, unlike switching the VNC server off,
+which takes the GUI away from all of them:
+
+```bash
+./tools/zyn_native_gui.sh status
+./tools/zyn_native_gui.sh off
+./tools/zyn_native_gui.sh on
+```
+
+It takes effect the next time the engine starts, so reload the processor
+afterwards; a running Aether keeps the mode it started with. `ZYNTHIAN_HOST`
+and `ZYNTHIAN_ENGINE_CONFIG` override the defaults.
+
+Note that `--zyn-enable` rewrites the engines database, which sets `UI` back
+to `X11UI`. Run the script again after a deploy if you want it off.
+
+#### Capping the GUI frame rate
+
+Rather than switching the GUI off entirely, it can be made cheaper. The host
+calls the UI's idle callback at its own rate — jalv uses 60 Hz — and the
+window used to repaint in full every single time, whether or not anything had
+changed. Redraws are now capped at 30 fps, which halves the rendering and the
+VNC encoding behind it. `AETHER_UI_FPS` changes that without rebuilding:
+
+```bash
+AETHER_UI_FPS=15 jalv.gtk3 http://github.com/Dougal-s/Aether   # cheaper
+AETHER_UI_FPS=0  jalv.gtk3 http://github.com/Dougal-s/Aether   # uncapped, as before
+```
+
+Set it for the whole Zynthian by adding it to the jalv environment. Event
+handling is not rate limited, so the window stays responsive to the mouse
+regardless.
+
 #### Registering the plugin on the Zynthian
 
 Copying the bundle is not enough. Zynthian keeps an engines database

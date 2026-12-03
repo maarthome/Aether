@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <functional>
 #include <iostream>
@@ -2627,7 +2628,10 @@ namespace Aether {
 	UI::UI(const CreateInfo& create_info, LV2_URID_Map* map) :
 		m_write_function{create_info.write_function},
 		m_controller{create_info.controller},
-		m_view{}
+		m_view{},
+		m_frame_interval{frame_interval_from_env()},
+		// Epoch, so the first idle call draws immediately.
+		m_last_draw{}
 	{
 		map_uris(map);
 		m_view = create_view(create_info);
@@ -2662,8 +2666,35 @@ namespace Aether {
 		);
 	}
 
+	std::chrono::steady_clock::duration UI::frame_interval_from_env() noexcept {
+		constexpr double default_fps = 30.0;
+		double fps = default_fps;
+
+		if (const char* env = std::getenv("AETHER_UI_FPS")) {
+			char* end = nullptr;
+			const double parsed = std::strtod(env, &end);
+			// 0 means "as fast as the host asks"; anything unparseable or
+			// negative falls back rather than stalling the GUI.
+			if (end != env && parsed >= 0.0 && parsed <= 1000.0)
+				fps = parsed;
+		}
+
+		if (fps <= 0.0)
+			return std::chrono::steady_clock::duration::zero();
+
+		return std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+			std::chrono::duration<double>(1.0/fps));
+	}
+
 	int UI::update_display() noexcept {
-		m_view->postRedisplay();
+		// Events are always pumped; only the repaint is rate limited, so the
+		// window stays responsive to the mouse at the capped frame rate.
+		const auto now = std::chrono::steady_clock::now();
+		if (now - m_last_draw >= m_frame_interval) {
+			m_last_draw = now;
+			m_view->postRedisplay();
+		}
+
 		return (m_view->world().update(0) != pugl::Status::success) || m_view->should_close();
 	}
 
