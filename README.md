@@ -440,6 +440,28 @@ Set it for the whole Zynthian by adding it to the jalv environment. Event
 handling is not rate limited, so the window stays responsive to the mouse
 regardless.
 
+Why the frame rate is the lever worth pulling: every frame re-runs
+`UITree::calculate_layout()` over the whole tree, re-parsing the style
+strings, then repaints the window, and VNC then re-encodes the result. All
+three scale with the frame rate and nothing else, so halving it halves all of
+them. On a Pi 15–20 fps is perfectly watchable for a spectrum analyser.
+
+Two smaller changes go with it. A Pi build (`GUI_GL31`) no longer asks for
+framebuffer MSAA: NanoVG antialiases its own geometry, so the samples
+largely duplicated that at a cost in fill rate and bandwidth. And the GUI
+only asks for a frame when something has actually changed — a parameter, new
+peak or sample data, or a resize. That last one helps less than it sounds,
+because the DSP sends notify data on every cycle while the UI is open, so in
+practice something has nearly always changed; it earns its keep only when the
+plugin goes quiet.
+
+None of this is measured — there is no Pi in the loop where these were
+written. Compare for yourself:
+
+```bash
+AETHER_UI_FPS=60 ./tools/zyn_native_gui.sh on   # then watch top
+```
+
 #### Registering the plugin on the Zynthian
 
 Copying the bundle is not enough. Zynthian keeps an engines database

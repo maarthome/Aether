@@ -239,6 +239,14 @@ namespace Aether {
 
 		bool should_close() const noexcept;
 
+		/*
+			Whether anything has changed since the last frame. The layout pass
+			walks the whole tree and re-parses style strings, so repeating it
+			for an unchanged window is pure waste -- which is most frames when
+			nothing is playing and no knob is moving.
+		*/
+		bool take_dirty() noexcept;
+
 		void parameter_update(size_t index, float new_value) noexcept;
 		float get_parameter(size_t index) const noexcept;
 
@@ -277,6 +285,7 @@ namespace Aether {
 		std::function<void (size_t, float)> update_dsp_param;
 
 		bool m_should_close = false;
+		bool m_dirty = true;
 
 		UITree ui_tree;
 
@@ -373,7 +382,14 @@ namespace Aether {
 		setBackend(pugl::glBackend());
 
 		setHint(pugl::ViewHint::resizable, true);
+		// NanoVG antialiases its own geometry (NVG_ANTIALIAS), so the
+		// framebuffer's MSAA largely duplicates that at a cost in fill rate
+		// and bandwidth -- the two things a Pi is shortest of.
+#ifdef AETHER_GL31
+		setHint(pugl::ViewHint::samples, 0);
+#else
 		setHint(pugl::ViewHint::samples, 2);
+#endif
 		setHint(pugl::ViewHint::stencilBits, 8);
 		setHint(pugl::ViewHint::doubleBuffer, true);
 		setHint(pugl::ViewHint::useCompatProfile, false);
@@ -1575,6 +1591,7 @@ namespace Aether {
 	pugl::Status UI::View::onEvent(const pugl::ConfigureEvent& event) noexcept {
 		glViewport(0, 0, event.width, event.height);
 		ui_tree.update_viewport(event.width, event.height);
+		m_dirty = true;
 		return pugl::Status::success;
 	}
 
@@ -1662,8 +1679,16 @@ namespace Aether {
 
 	bool UI::View::should_close() const noexcept { return m_should_close; }
 
+	bool UI::View::take_dirty() noexcept {
+		const bool was = m_dirty;
+		m_dirty = false;
+		return was;
+	}
+
 	void UI::View::parameter_update(size_t idx, float val) noexcept {
 		assert(idx < ui_tree.root().parameters.size());
+		if (ui_tree.root().parameters[idx] != val)
+			m_dirty = true;
 		ui_tree.root().parameters[idx] = val;
 	}
 
@@ -1673,6 +1698,7 @@ namespace Aether {
 	}
 
 	void UI::View::add_samples(uint32_t stream, uint32_t rate, size_t n_samples, const float* l_samples, const float* r_samples) {
+		m_dirty = true;
 		sample_infos.sample_rate = rate;
 
 		const auto copy_channel = [&](const float* in, size_t idx){
@@ -2690,7 +2716,7 @@ namespace Aether {
 		// Events are always pumped; only the repaint is rate limited, so the
 		// window stays responsive to the mouse at the capped frame rate.
 		const auto now = std::chrono::steady_clock::now();
-		if (now - m_last_draw >= m_frame_interval) {
+		if (now - m_last_draw >= m_frame_interval && m_view->take_dirty()) {
 			m_last_draw = now;
 			m_view->postRedisplay();
 		}
