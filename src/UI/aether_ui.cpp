@@ -2693,7 +2693,14 @@ namespace Aether {
 	}
 
 	std::chrono::steady_clock::duration UI::frame_interval_from_env() noexcept {
+		// A Pi build is the one that needs this: there the window is usually
+		// being watched over VNC, which re-encodes every frame on the same
+		// CPU the reverb runs on. 20 is unobtrusive for a spectrum analyser.
+#ifdef AETHER_GL31
+		constexpr double default_fps = 20.0;
+#else
 		constexpr double default_fps = 30.0;
+#endif
 		double fps = default_fps;
 
 		if (const char* env = std::getenv("AETHER_UI_FPS")) {

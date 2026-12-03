@@ -428,17 +428,33 @@ to `X11UI`. Run the script again after a deploy if you want it off.
 Rather than switching the GUI off entirely, it can be made cheaper. The host
 calls the UI's idle callback at its own rate — jalv uses 60 Hz — and the
 window used to repaint in full every single time, whether or not anything had
-changed. Redraws are now capped at 30 fps, which halves the rendering and the
-VNC encoding behind it. `AETHER_UI_FPS` changes that without rebuilding:
+changed. Redraws are now capped: **20 fps in a Pi build** (`GUI_GL31`), 30 elsewhere.
+Nothing needs configuring for that — rebuild and it applies.
+
+`AETHER_UI_FPS` changes it without rebuilding. The variable is read by the
+process that draws the window, so it has to be set for whatever launches the
+UI, not in whichever shell you happen to be in.
+
+Trying a value by hand, over ssh on the Zynthian:
 
 ```bash
-AETHER_UI_FPS=15 jalv.gtk3 http://github.com/Dougal-s/Aether   # cheaper
-AETHER_UI_FPS=0  jalv.gtk3 http://github.com/Dougal-s/Aether   # uncapped, as before
+DISPLAY=:1 AETHER_UI_FPS=10 jalv.gtk3 http://github.com/Dougal-s/Aether
 ```
 
-Set it for the whole Zynthian by adding it to the jalv environment. Event
-handling is not rate limited, so the window stays responsive to the mouse
-regardless.
+Making it stick for the engines zynthian launches itself — jalv inherits the
+zynthian service's environment, so it goes in a systemd drop-in:
+
+```bash
+sudo mkdir -p /etc/systemd/system/zynthian.service.d
+printf '[Service]\nEnvironment=AETHER_UI_FPS=10\n' | sudo tee /etc/systemd/system/zynthian.service.d/aether.conf
+sudo systemctl daemon-reload && sudo systemctl restart zynthian
+```
+
+A drop-in survives zynthian's own updates, which rewrite `zynthian.service`
+itself from a template. `AETHER_UI_FPS=0` removes the cap entirely.
+
+Event handling is not rate limited, so the window stays responsive to the
+mouse whatever the frame rate.
 
 Why the frame rate is the lever worth pulling: every frame re-runs
 `UITree::calculate_layout()` over the whole tree, re-parsing the style
